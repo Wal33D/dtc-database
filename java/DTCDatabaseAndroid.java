@@ -18,7 +18,6 @@ import java.util.Map;
  * DTC Database Helper for Android
  * Provides access to 18,821 OBD-II diagnostic trouble codes
  *
- * @author Wal33D
  * @email aquataze@yahoo.com
  */
 public class DTCDatabase extends SQLiteOpenHelper {

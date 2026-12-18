@@ -10,7 +10,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * Platform-independent DTC Database for Java applications
  * Can be used in Android, desktop Java, or server applications
  *
- * @author Wal33D
  * @email aquataze@yahoo.com
  */
 public class DTCDatabaseCore {

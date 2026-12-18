@@ -43,7 +43,6 @@ import java.util.Map;
  * List&lt;DTC&gt; fordCodes = db.getManufacturerCodes("FORD");
  * </pre>
  *
- * @author Wal33D
  * @email aquataze@yahoo.com
  */
 public class DTCDatabase extends SQLiteOpenHelper {
