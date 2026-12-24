@@ -3,8 +3,11 @@
 `sh java/run-tests.sh` compiles the real `DTCDatabase.java` and
 `DatabaseInstaller.java` from `dtc-database-android/src/main/java` together
 with the two folders here, and runs the shared lookup cases
-(`tests/lookup_cases.json`) against the database in the module's assets. No
-Android SDK, Gradle, device or emulator is needed.
+(`tests/lookup_cases.json`) against the database in the module's assets. It
+then runs the module's JUnit tests (`dtc-database-android/src/test`, the ones
+Gradle runs as `:dtc-database-android:testReleaseUnitTest`) against the same
+compiled classes. No Android SDK, Gradle, device or emulator is needed; JUnit
+4.13.2 is fetched once into `java/build/`, like the sqlite-jdbc driver.
 
 - `stubs/` holds stand-ins for the few Android classes the wrapper uses
   (`Context`, `AssetManager`, `PackageManager`, `PackageInfo`, `Cursor`,
