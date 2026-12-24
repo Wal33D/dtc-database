@@ -54,7 +54,14 @@ def test_dtc_database():
     for make in ["FORD", "LINCOLN", "MERCURY"]:
         assert "Stuck Closed" in db.get_description("P1519", make), \
             f"{make} P1519 should say Stuck Closed, got {db.get_description('P1519', make)!r}"
-    assert "Lockup Solenoid" in db.get_description("P1753", "HONDA"), "HONDA P1753 is the lockup solenoid code"
+    for make in ["HONDA", "ACURA"]:
+        assert "Lockup Solenoid" in db.get_description("P1753", make), f"{make} P1753 is the lockup solenoid code"
+        # The second P1753 line of these lists was P1792: it followed P1790 and P1791.
+        assert db.get_description("P1792", make) == "TCM A/T ECT Sensor Circuit Fault", \
+            f"{make} P1792 should be the A/T coolant temperature sensor code, got {db.get_description('P1792', make)!r}"
+
+    # A range heading is not the meaning of the first code in the range.
+    assert db.get_dtc("B3000") is None, f"B3000 was a range heading, got {db.get_description('B3000')!r}"
 
     # Each make answers with its own manufacturer's definitions.
     assert db.get_description("P1105", "CHRYSLER") == db.get_description("P1105", "DODGE"), \

@@ -10,17 +10,25 @@
 - To rebuild the database from `data/source-data/*.txt`, run `python3 build_database.py`. It stops on a duplicate, an
   unreadable line or a manufacturer-range code in a generic file, and writes every shipped copy.
 
+### Fixed
+
+- Honda and Acura `P1792` is back as `TCM A/T ECT Sensor Circuit Fault`. Both lists had it as a second `P1753` line,
+  after `P1790` and `P1791`, and the duplicate line had been deleted instead of renumbered.
+- Generic `B3000` is removed. Its line, `B3000 - B3000-B3999 ISO/SAE Reserved`, was the heading of a range and not the
+  meaning of one code.
+- `python3 build_database.py` now stops on a description that starts with a code number (a range heading or a stub).
+
 ### Documentation Synced
 
 - The counts in the README, the TypeScript README, the npm package description and the TypeScript and Android source
   comments match the database after the December 2026 data corrections (makes that held another manufacturer's list were given
   their own, generic rows were removed from manufacturer-controlled ranges, duplicates were removed):
-  - total definitions: `18,654` (was `18,805`)
-  - unique codes: `12,123` (was `12,128`)
-  - generic: `9,342` (was `9,415`)
-  - manufacturer-specific definitions: `9,312` (was `9,390`)
+  - total definitions: `18,655` (was `18,805`)
+  - unique codes: `12,122` (was `12,128`)
+  - generic: `9,341` (was `9,415`)
+  - manufacturer-specific definitions: `9,314` (was `9,390`)
   - manufacturers excluding `GENERIC`: `32` (was `33`; Audi has no rows of its own and gets the generic definitions)
-  - Powertrain `14,717`, Body `1,446`, Chassis `964`, Network `1,527`
+  - Powertrain `14,719`, Body `1,445`, Chassis `964`, Network `1,527`
 - `python3 test_schema.py` now fails when one of these counts no longer matches `data/dtc_codes.db`.
 
 ## 2026-02-16 - Documentation/Alignment Update

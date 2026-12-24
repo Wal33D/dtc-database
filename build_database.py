@@ -31,6 +31,10 @@ GENERIC_FILES = ['p_codes', 'b_codes', 'c_codes', 'u_codes']
 # A DTC is a system letter and four hexadecimal digits
 CODE_PATTERN = re.compile(r'[PBCU][0-9A-F]{4}')
 
+# A code number at the start of a description, not part of a longer word. The
+# digit after the letter keeps words such as "Paced" from being read as one.
+CODE_AT_START = re.compile(r'[PBCU][0-9][0-9A-F]{3}(?![A-Za-z0-9])', re.IGNORECASE)
+
 
 class BuildError(Exception):
     """The source files hold lines the database must not be built from"""
@@ -152,6 +156,15 @@ def _fill_database(conn, source_dir):
                 if not separator or not CODE_PATTERN.fullmatch(code) or not desc:
                     errors.append(
                         f"{file_path.name} line {line_num}: not a 'CODE - description' line: {line[:60]!r}")
+                    continue
+
+                # A description that starts with a code number is a range
+                # heading ("P3400 - P34C8", "B3000 - B3000-B3999 Reserved")
+                # or a stub, not the meaning of this code
+                if CODE_AT_START.match(desc):
+                    errors.append(
+                        f"{file_path.name} line {line_num}: the description of {code} "
+                        f"starts with a code number: {line[:60]!r}")
                     continue
 
                 # Extract code type (P, B, C, or U)

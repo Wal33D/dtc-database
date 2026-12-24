@@ -20,13 +20,13 @@ Values below are from `data/dtc_codes.db` (`locale='en'`):
 
 | Category | Count |
 |----------|-------|
-| Total code definitions (rows) | 18,654 |
-| Unique DTC codes | 12,123 |
-| Generic OBD-II definitions | 9,342 |
-| Manufacturer-specific definitions | 9,312 |
+| Total code definitions (rows) | 18,655 |
+| Unique DTC codes | 12,122 |
+| Generic OBD-II definitions | 9,341 |
+| Manufacturer-specific definitions | 9,314 |
 | Manufacturers (excluding `GENERIC`) | 32 |
-| Powertrain (`P`) | 14,717 |
-| Body (`B`) | 1,446 |
+| Powertrain (`P`) | 14,719 |
+| Body (`B`) | 1,445 |
 | Chassis (`C`) | 964 |
 | Network (`U`) | 1,527 |
 
