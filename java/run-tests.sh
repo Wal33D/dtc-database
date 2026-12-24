@@ -1,6 +1,7 @@
 #!/bin/sh
 # Compiles every .java file in this folder and runs the shared lookup cases
-# (tests/lookup_cases.json) against data/dtc_codes.db.
+# (tests/lookup_cases.json) against data/dtc_codes.db. Then does the same for
+# the Android wrapper, against the database in its assets (android/jvm-test).
 #
 # Needs a JDK (8 or later) and the sqlite-jdbc driver. Point SQLITE_JDBC_JAR at
 # a copy you already have, or the pinned release is fetched once from Maven
@@ -42,3 +43,15 @@ mkdir -p build/classes
 javac -d build/classes ./*.java
 java -cp "build/classes:$JAR" com.dtcdatabase.LookupCasesTest \
     ../data/dtc_codes.db ../tests/lookup_cases.json
+
+# The Android wrapper, on the JVM: its real sources, compiled with stand-ins
+# for the few Android classes it uses (android/jvm-test/README.md). No Android
+# SDK or device is needed.
+ANDROID=../android
+rm -rf build/android-classes
+mkdir -p build/android-classes
+find "$ANDROID/jvm-test" "$ANDROID/dtc-database-android/src/main/java" -name '*.java' \
+    > build/android-sources.txt
+javac -d build/android-classes @build/android-sources.txt
+java -cp "build/android-classes:$JAR" com.dtcdatabase.AndroidLookupCasesTest \
+    "$ANDROID/dtc-database-android/src/main/assets" ../tests/lookup_cases.json

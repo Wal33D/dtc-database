@@ -16,11 +16,12 @@ Primary table: `dtc_definitions`
 
 Composite primary key: `(code, manufacturer, locale)`.
 
-## Lookup Rules (Python, Java, TypeScript)
+## Lookup Rules (Python, Java, Android, TypeScript)
 
-The three wrappers give the same answer for the same input. One table of cases,
+The four wrappers give the same answer for the same input. One table of cases,
 `tests/lookup_cases.json`, is run against all of them (`python3 test.py`,
-`java/run-tests.sh`, `npm test` in `typescript/`).
+`java/run-tests.sh` for the Java and the Android wrapper, `npm test` in
+`typescript/`).
 
 - **Codes.** Case and surrounding spaces do not matter: `" p0420 "` is `P0420`.
   Results and batch keys carry the code in upper case.
@@ -30,7 +31,7 @@ The three wrappers give the same answer for the same input. One table of cases,
   returns nothing rather than one make's meaning. The Android library does the
   same.
 - **Every meaning of a code.** `get_definitions(code)` (Python) and
-  `getDefinitions(code)` (Java, TypeScript) return all definitions of a code,
+  `getDefinitions(code)` (Java, Android, TypeScript) return all definitions of a code,
   the standard one first and then each manufacturer's, for apps that do not
   know the make and want to list them.
 - **With a manufacturer.** That manufacturer's definition is returned when it
@@ -149,6 +150,9 @@ Core methods:
 - `getDescription(code, manufacturer)`
 - `getDTC(code)`
 - `getDTC(code, manufacturer)`
+- `getDefinitions(code)`
+- `getDescriptions(codes)`
+- `getDescriptions(codes, manufacturer)`
 - `searchByKeyword(keyword, limit)`
 - `getCodesByType(type, limit)`
 - `getManufacturerCodes(manufacturer, limit)`
