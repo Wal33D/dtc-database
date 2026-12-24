@@ -3729,7 +3729,6 @@ P1457 - Unable To Pull Vacuum In Tank
 P1491 - Secondary Switch Solenoid Circuit Malfunction
 P1494 - SPCUT Solenoid Circuit Malfunction
 P1516 - IMRC Input Error (Bank 1)
-P1682 - P1684
 P1682 - Metering Oil Pump Malfunction
 P1684 - Metering Oil Pump Position Sensor Circuit Malfunction
 P1800 - Transmission Clutch Interlock Safety Switch Circuit Failure
@@ -7231,7 +7230,6 @@ P2EC0 - Turbocharger Compressor Outlet Temperature Sensor Circuit Low
 P2EC1 - Turbocharger Compressor Outlet Temperature Sensor Circuit High
 P2EC2 - Turbocharger Compressor Outlet Temperature Sensor Circuit Range/Perfomance
 P3000 - Manufacturer Controlled DTC
-P3400 - P34C8
 P3400 - Cylinder Deactivation System Bank 1
 P3401 - Cylinder 1 Deactivation/Intake Valve Control Circuit/Open
 P3402 - Cylinder 1 Deactivation/Intake Valve Control Circuit Performance

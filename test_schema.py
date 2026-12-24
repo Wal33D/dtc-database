@@ -7,6 +7,7 @@ Tests the new schema with type and locale columns
 import contextlib
 import io
 import os
+import re
 import sqlite3
 import sys
 import tempfile
@@ -108,6 +109,26 @@ def test_brand_families():
             print(f"  ✗ FAIL: {failure}")
         return False
     print(f"  ✓ PASS: {len(definitions)} makes checked, none holds another manufacturer's list")
+    return True
+
+
+def test_descriptions():
+    """Every description is text about the fault, not a stub"""
+    print("\n=== Testing Descriptions ===\n")
+    print("Test 9: Checking no description is only another code number...")
+
+    code_only = re.compile(r'[PBCU][0-9A-F]{4}', re.IGNORECASE)
+    conn = sqlite3.connect(DB_PATH)
+    stubs = [(code, manufacturer, description)
+             for code, manufacturer, description in conn.execute(
+                 "SELECT code, manufacturer, description FROM dtc_definitions ORDER BY code, manufacturer")
+             if code_only.fullmatch(description.strip())]
+    conn.close()
+    if stubs:
+        for code, manufacturer, description in stubs:
+            print(f"  ✗ FAIL: {manufacturer} {code} is described as '{description}'")
+        return False
+    print("  ✓ PASS: No description is a bare code number")
     return True
 
 
@@ -264,6 +285,7 @@ if __name__ == '__main__':
         test_database_schema,
         test_shipped_copies,
         test_brand_families,
+        test_descriptions,
     ))
     if success:
         print("\n=== All Tests Passed! ===")

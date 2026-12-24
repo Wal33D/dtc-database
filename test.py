@@ -31,6 +31,10 @@ def test_dtc_database():
     generic_fallback = db.get_description("P0171", "FORD")
     assert generic_fallback is not None, "Generic fallback should exist for P0171"
 
+    # Generic codes that once returned a stub line ("P34C8", "P1684").
+    assert db.get_description("P3400") == "Cylinder Deactivation System Bank 1", \
+        f"P3400 should be the cylinder deactivation code, got {db.get_description('P3400')!r}"
+
     # Each make answers with its own manufacturer's definitions.
     assert db.get_description("P1105", "CHRYSLER") == db.get_description("P1105", "DODGE"), \
         "CHRYSLER P1105 should be the Chrysler-family definition"
