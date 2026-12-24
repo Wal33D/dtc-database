@@ -1,15 +1,13 @@
 package com.dtcdatabase;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -86,44 +84,37 @@ public class DTCDatabase extends SQLiteOpenHelper {
         this.context = context;
         this.databasePath = context.getDatabasePath(DATABASE_NAME).getPath();
 
-        // Copy database from assets on first run
-        if (!checkDatabase()) {
-            copyDatabaseFromAssets();
+        // Before the helper opens the database: put the bundled copy in place,
+        // or replace an older or incomplete one.
+        installBundledDatabase();
+    }
+
+    /**
+     * Copy the database from assets when there is no complete copy yet, or when
+     * the app has been installed or updated since the last copy was made.
+     */
+    private void installBundledDatabase() {
+        try {
+            DatabaseInstaller.install(new File(databasePath), bundleStamp(),
+                    () -> context.getAssets().open(DATABASE_NAME));
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to copy database from assets", e);
         }
     }
 
     /**
-     * Check if database file exists
+     * Identifies the bundle the database is copied from. The asset can only
+     * change when the app package is replaced, so the package's last update
+     * time is used: every app update copies the database again.
      */
-    private boolean checkDatabase() {
-        File dbFile = new File(databasePath);
-        return dbFile.exists();
-    }
-
-    /**
-     * Copy database from assets to app's database directory
-     */
-    private void copyDatabaseFromAssets() {
+    private String bundleStamp() {
         try {
-            InputStream inputStream = context.getAssets().open(DATABASE_NAME);
-
-            // Ensure parent directory exists
-            File dbFile = new File(databasePath);
-            dbFile.getParentFile().mkdirs();
-
-            OutputStream outputStream = new FileOutputStream(databasePath);
-
-            byte[] buffer = new byte[8192];
-            int length;
-            while ((length = inputStream.read(buffer)) > 0) {
-                outputStream.write(buffer, 0, length);
-            }
-
-            outputStream.flush();
-            outputStream.close();
-            inputStream.close();
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to copy database from assets", e);
+            return String.valueOf(context.getPackageManager()
+                    .getPackageInfo(context.getPackageName(), 0).lastUpdateTime);
+        } catch (PackageManager.NameNotFoundException e) {
+            // Not expected for the app's own package. A stamp that never
+            // matches makes every start copy again, which is slow but correct.
+            return "unknown-" + System.nanoTime();
         }
     }
 
@@ -144,10 +135,9 @@ public class DTCDatabase extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // Handle database upgrades if needed in future versions
-        if (newVersion > oldVersion) {
-            copyDatabaseFromAssets();
-        }
+        // Nothing to do. New data arrives through installBundledDatabase(),
+        // before the database is open. Copying over the file here, while the
+        // helper holds it open in a transaction, would corrupt it.
     }
 
     /**
