@@ -1,5 +1,15 @@
 # Release Notes
 
+## 2026-12-24 - One Database Builder
+
+### Removed
+
+- `DTCDatabase.create_database()` is gone from the Python wrapper (`python/dtc_database.py`). It was a second builder that
+  skipped the build checks: a code listed twice was taken without an error (the last line won), unreadable lines were
+  dropped, and the file it wrote had no indexes, view or statistics table. The wrapper now only reads the database.
+- To rebuild the database from `data/source-data/*.txt`, run `python3 build_database.py`. It stops on a duplicate, an
+  unreadable line or a manufacturer-range code in a generic file, and writes every shipped copy.
+
 ## 2026-02-16 - Documentation/Alignment Update
 
 This repository maintenance update aligns code and documentation with the current dataset and schema.

@@ -326,6 +326,30 @@ def test_duplicates():
     return True
 
 
+def test_single_builder():
+    """build_database.py is the only code that builds the database"""
+    print("\n=== Testing There Is One Builder ===\n")
+    print("Test 16: Checking the Python wrapper cannot build or change the database...")
+
+    from python.dtc_database import DTCDatabase
+
+    # The wrapper once had its own builder, which took duplicates and
+    # unreadable lines without a word and made no indexes.
+    for name in ('create_database', '_load_from_source_files'):
+        if hasattr(DTCDatabase, name):
+            print(f"  ✗ FAIL: DTCDatabase.{name}() is a second builder. build_database.py is the only one")
+            return False
+
+    with open(os.path.join('python', 'dtc_database.py'), encoding='utf-8') as wrapper:
+        source = wrapper.read().upper()
+    for statement in ('INSERT', 'CREATE TABLE', 'UPDATE ', 'DELETE FROM', 'DROP '):
+        if statement in source:
+            print(f"  ✗ FAIL: python/dtc_database.py holds a {statement.strip()} statement. The wrapper only reads")
+            return False
+    print("  ✓ PASS: The Python wrapper only reads the database")
+    return True
+
+
 def test_database_schema():
     """Test that the database schema matches expectations"""
     print("=== Testing Database Schema ===\n")
@@ -483,6 +507,7 @@ if __name__ == '__main__':
         test_generic_ranges,
         test_generic_overrides,
         test_duplicates,
+        test_single_builder,
     ))
     if success:
         print("\n=== All Tests Passed! ===")

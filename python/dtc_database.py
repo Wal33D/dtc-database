@@ -11,7 +11,6 @@ import os
 import sqlite3
 from collections import OrderedDict
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Dict, List, Optional
 
 # Make names an app may pass (a VIN decoder returns "CHEVROLET" and
@@ -82,70 +81,6 @@ class DTCDatabase:
         if locale and locale != self.locale:
             self.locale = locale
             self.cache.clear()
-
-    def create_database(self):
-        """Create database from source files using the current schema."""
-        self.conn = sqlite3.connect(self.db_path)
-        self.conn.row_factory = sqlite3.Row
-        cursor = self.conn.cursor()
-
-        cursor.execute(
-            """
-            CREATE TABLE IF NOT EXISTS dtc_definitions (
-                code TEXT NOT NULL,
-                manufacturer TEXT NOT NULL,
-                description TEXT NOT NULL,
-                type TEXT NOT NULL,
-                locale TEXT NOT NULL DEFAULT 'en',
-                is_generic BOOLEAN DEFAULT 0,
-                source_file TEXT,
-                PRIMARY KEY (code, manufacturer, locale)
-            )
-            """
-        )
-
-        self._load_from_source_files()
-        self.conn.commit()
-
-    def _load_from_source_files(self):
-        """Load codes from text files in data/source-data."""
-        source_dir = Path(__file__).parent.parent / "data" / "source-data"
-        if not self.conn:
-            raise RuntimeError("Database connection not established")
-
-        cursor = self.conn.cursor()
-
-        for file_path in source_dir.glob("*.txt"):
-            file_name = file_path.stem
-
-            if file_name in {"p_codes", "b_codes", "c_codes", "u_codes"}:
-                manufacturer = "GENERIC"
-                is_generic = 1
-            else:
-                manufacturer = file_name.replace("_codes", "").upper()
-                is_generic = 0
-
-            with open(file_path, "r", encoding="utf-8") as handle:
-                for line in handle:
-                    line = line.strip()
-                    if " - " not in line:
-                        continue
-
-                    code, desc = line.split(" - ", 1)
-                    code = code.strip().upper()
-                    desc = desc.strip()
-
-                    if len(code) != 5 or code[0] not in "PBCU":
-                        continue
-
-                    cursor.execute(
-                        """
-                        INSERT OR REPLACE INTO dtc_definitions
-                        (code, manufacturer, description, type, locale, is_generic, source_file)
-                        VALUES (?, ?, ?, ?, 'en', ?, ?)
-                        """,
-                        (code, manufacturer, desc, code[0], is_generic, file_name),
-                    )
 
     def _normalize_code(self, code: str) -> str:
         return code.upper().strip()
