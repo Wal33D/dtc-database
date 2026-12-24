@@ -116,6 +116,128 @@ public class DTCDatabaseTest {
     }
 
     /**
+     * The make names a VIN decoder returns find the rows stored under the
+     * database's own key. The full table of cases is tests/lookup_cases.json,
+     * run against this class on the JVM by java/run-tests.sh.
+     */
+    @Test
+    public void testManufacturerNameAliases() {
+        String chevy = database.getDescription("P1690", "CHEVY");
+        assertNotNull("CHEVY should have its own P1690", chevy);
+        assertEquals(chevy, database.getDescription("P1690", "CHEVROLET"));
+        assertEquals(chevy, database.getDescription("p1690", " chevrolet "));
+        assertEquals("CHEVY", database.getDTC("P1690", "Chevrolet").manufacturer);
+
+        String mercedes = database.getDescription("P1105", "MERCEDES");
+        assertNotNull("MERCEDES should have its own P1105", mercedes);
+        assertEquals(mercedes, database.getDescription("P1105", "MERCEDES-BENZ"));
+        assertEquals(mercedes, database.getDescription("P1105", "Mercedes Benz"));
+
+        String volkswagen = database.getDescription("P1101", "VOLKSWAGEN");
+        assertNotNull("VOLKSWAGEN should have its own P1101", volkswagen);
+        assertEquals(volkswagen, database.getDescription("P1101", "VW"));
+    }
+
+    /**
+     * Manufacturer lists accept the same names
+     */
+    @Test
+    public void testManufacturerCodesByMakeName() {
+        int mercedes = database.getManufacturerCodes("MERCEDES", 100000).size();
+        assertTrue("MERCEDES should have codes", mercedes > 0);
+        assertEquals(mercedes, database.getManufacturerCodes("MERCEDES-BENZ", 100000).size());
+        assertEquals(mercedes, database.getManufacturerCodes(" mercedes benz ", 100000).size());
+
+        int chevy = database.getManufacturerCodes("CHEVY", 100000).size();
+        assertTrue("CHEVY should have codes", chevy > 0);
+        assertEquals(chevy, database.getManufacturerCodes("CHEVROLET", 100000).size());
+
+        int volkswagen = database.getManufacturerCodes("VOLKSWAGEN", 100000).size();
+        assertTrue("VOLKSWAGEN should have codes", volkswagen > 0);
+        assertEquals(volkswagen, database.getManufacturerCodes("vw", 100000).size());
+
+        for (DTCDatabase.DTC dtc : database.getManufacturerCodes("MERCEDES-BENZ")) {
+            assertEquals("MERCEDES", dtc.manufacturer);
+        }
+        assertTrue(database.getManufacturerCodes("   ").isEmpty());
+    }
+
+    /**
+     * Case and surrounding spaces do not matter in a code
+     */
+    @Test
+    public void testCodeWithSpacesAndLowerCase() {
+        String description = database.getDescription("P0420");
+        assertNotNull(description);
+        assertEquals(description, database.getDescription(" P0420"));
+        assertEquals(description, database.getDescription(" p0420 "));
+        assertEquals(description, database.getDescription("p0420\n", "  Ford "));
+
+        DTCDatabase.DTC dtc = database.getDTC(" p0420 ");
+        assertNotNull("' p0420 ' should be found", dtc);
+        assertEquals("P0420", dtc.code);
+
+        DTCDatabase.DTC ford = database.getDTC(" p1690 ", "  ford ");
+        assertNotNull("' p1690 ' should be found for ford", ford);
+        assertEquals("P1690", ford.code);
+        assertEquals("FORD", ford.manufacturer);
+
+        assertNull(database.getDescription("   "));
+        assertEquals('P', DTCDatabase.getCodeType(" p0420 "));
+    }
+
+    /**
+     * Without a make only the standard definition comes back; getDefinitions
+     * lists what a make-only code means on each make
+     */
+    @Test
+    public void testDefinitionsOfAMakeOnlyCode() {
+        assertNull("P1690 has no standard definition", database.getDescription("P1690"));
+        assertNull(database.getDescription("P1690", "  "));
+
+        List<DTCDatabase.DTC> definitions = database.getDefinitions(" p1690 ");
+        List<String> makes = new java.util.ArrayList<>();
+        for (DTCDatabase.DTC dtc : definitions) {
+            assertEquals("P1690", dtc.code);
+            assertTrue(dtc.isManufacturerSpecific());
+            makes.add(dtc.manufacturer);
+        }
+        assertTrue("P1690 should list CHEVY and FORD, got " + makes,
+                   makes.contains("CHEVY") && makes.contains("FORD"));
+        List<String> sorted = new java.util.ArrayList<>(makes);
+        java.util.Collections.sort(sorted);
+        assertEquals("makes should come in order", sorted, makes);
+
+        List<DTCDatabase.DTC> standard = database.getDefinitions("P0171");
+        assertFalse(standard.isEmpty());
+        assertTrue("the standard definition comes first", standard.get(0).isGeneric());
+
+        assertTrue(database.getDefinitions("X9999").isEmpty());
+        assertTrue(database.getDefinitions("").isEmpty());
+        assertTrue(database.getDefinitions(null).isEmpty());
+    }
+
+    /**
+     * Batch lookup with a manufacturer: its own rows, standard rows for the rest
+     */
+    @Test
+    public void testBatchLookupWithManufacturer() {
+        List<String> codes = java.util.Arrays.asList("p1690", " P0300 ", "X9999", "P0342");
+        java.util.Map<String, String> results = database.getDescriptions(codes, "chevrolet");
+
+        assertEquals(new java.util.HashSet<>(java.util.Arrays.asList("P1690", "P0300", "P0342")),
+                     results.keySet());
+        assertEquals(database.getDescription("P1690", "CHEVY"), results.get("P1690"));
+        assertEquals(database.getDescription("P0300"), results.get("P0300"));
+        assertEquals(database.getDescription("P0342", "CHEVY"), results.get("P0342"));
+
+        // Without a make, a code with no standard definition is left out.
+        java.util.Map<String, String> generic = database.getDescriptions(codes);
+        assertEquals(new java.util.HashSet<>(java.util.Arrays.asList("P0300", "P0342")),
+                     generic.keySet());
+    }
+
+    /**
      * Test invalid code lookup
      */
     @Test

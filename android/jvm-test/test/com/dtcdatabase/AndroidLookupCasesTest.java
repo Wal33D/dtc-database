@@ -1,0 +1,439 @@
+package com.dtcdatabase;
+
+import android.content.Context;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.res.AssetManager;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Runs the shared lookup cases in tests/lookup_cases.json against the Android
+ * wrapper, DTCDatabase, on the JVM. The Python, Java and TypeScript tests read
+ * the same file, so all four wrappers give the same answer for the same input.
+ *
+ * Run it with java/run-tests.sh. The Android classes the wrapper uses are the
+ * stand-ins in ../stubs (see ../README.md); the database is the one in the
+ * module's assets, copied into a temporary folder by DatabaseInstaller as it
+ * is on a first start.
+ *
+ * Unlike the Java wrapper's DTC, the Android DTC carries the stored key in
+ * manufacturer ("GENERIC" for a standard definition) and has isGeneric() as a
+ * method.
+ *
+ * Usage: java com.dtcdatabase.AndroidLookupCasesTest [assets folder] [case table]
+ */
+public final class AndroidLookupCasesTest {
+    private static final String DATABASE_NAME = "dtc_codes.db";
+    private static final int ALL_ROWS = 100000;
+
+    private final DTCDatabase db;
+    private final Connection raw;
+    private final String casesJson;
+    private final List<String> failures = new ArrayList<>();
+    private int checked;
+
+    private AndroidLookupCasesTest(DTCDatabase db, Connection raw, String casesJson) {
+        this.db = db;
+        this.raw = raw;
+        this.casesJson = casesJson;
+    }
+
+    public static void main(String[] args) throws Exception {
+        File assets = new File(args.length > 0 ? args[0] : "android/dtc-database-android/src/main/assets");
+        String casesPath = args.length > 1 ? args[1] : "tests/lookup_cases.json";
+        String casesJson = new String(Files.readAllBytes(Paths.get(casesPath)), StandardCharsets.UTF_8);
+
+        File bundled = new File(assets, DATABASE_NAME);
+        if (!bundled.isFile()) {
+            System.err.println("FAIL no database at " + bundled);
+            System.exit(1);
+        }
+        File dataDir = Files.createTempDirectory("dtc-android-jvm").toFile();
+        FakeContext context = new FakeContext(assets, dataDir);
+
+        int status;
+        DTCDatabase db = DTCDatabase.getInstance(context);
+        try (Connection raw = DriverManager.getConnection("jdbc:sqlite:" + bundled.getPath())) {
+            AndroidLookupCasesTest test = new AndroidLookupCasesTest(db, raw, casesJson);
+            test.check(context.getDatabasePath(DATABASE_NAME).length() == bundled.length(),
+                "the database copied from assets should be " + bundled.length() + " bytes, is "
+                    + context.getDatabasePath(DATABASE_NAME).length());
+            // Twice, so answers served from the description cache are checked too.
+            test.lookupCases();
+            test.lookupCases();
+            test.manufacturerCodesCases();
+            test.batchCases();
+            test.definitionsCases();
+            test.turkishDefaultLocale();
+            test.codeTypeHelpers();
+            status = test.report(casesPath);
+        } finally {
+            db.close();
+            deleteTree(dataDir);
+        }
+        System.exit(status);
+    }
+
+    private int report(String casesPath) {
+        if (!failures.isEmpty()) {
+            for (String failure : failures) {
+                System.err.println("FAIL " + failure);
+            }
+            System.err.println(failures.size() + " of " + checked + " checks failed (Android wrapper on the JVM)");
+            return 1;
+        }
+        if (checked < 10) {
+            System.err.println("FAIL no cases were read from " + casesPath);
+            return 1;
+        }
+        System.out.println("OK " + checked + " shared lookup checks passed (Android wrapper on the JVM)");
+        return 0;
+    }
+
+    private void check(boolean ok, String message) {
+        checked++;
+        if (!ok) {
+            failures.add(message);
+        }
+    }
+
+    /** One column list per case in the named section of the case table. */
+    private List<String[]> section(String name, String... fields) throws SQLException {
+        StringBuilder sql = new StringBuilder("SELECT ");
+        for (int i = 0; i < fields.length; i++) {
+            sql.append(i == 0 ? "" : ", ").append("json_extract(value, '$.").append(fields[i]).append("')");
+        }
+        sql.append(" FROM json_each(?, '$.").append(name).append("')");
+
+        List<String[]> rows = new ArrayList<>();
+        try (PreparedStatement statement = raw.prepareStatement(sql.toString())) {
+            statement.setString(1, casesJson);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    String[] row = new String[fields.length];
+                    for (int i = 0; i < fields.length; i++) {
+                        row[i] = resultSet.getString(i + 1);
+                    }
+                    rows.add(row);
+                }
+            }
+        }
+        return rows;
+    }
+
+    /** The keys and values of a JSON array or object, in order. */
+    private List<String[]> entries(String json) throws SQLException {
+        List<String[]> entries = new ArrayList<>();
+        try (PreparedStatement statement = raw.prepareStatement("SELECT key, value FROM json_each(?)")) {
+            statement.setString(1, json);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    entries.add(new String[]{resultSet.getString(1), resultSet.getString(2)});
+                }
+            }
+        }
+        return entries;
+    }
+
+    /** One column of the rows a query on the bundled database returns. */
+    private List<String> stored(String sql, String... params) throws SQLException {
+        List<String> values = new ArrayList<>();
+        try (PreparedStatement statement = raw.prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                statement.setString(i + 1, params[i]);
+            }
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    values.add(resultSet.getString(1));
+                }
+            }
+        }
+        return values;
+    }
+
+    private String storedDescription(String code, String row) throws SQLException {
+        List<String> found = stored(
+            "SELECT description FROM dtc_definitions WHERE code = ? AND manufacturer = ? AND locale = 'en'",
+            code.trim().toUpperCase(Locale.ROOT), row);
+        return found.isEmpty() ? null : found.get(0);
+    }
+
+    private static String quote(String value) {
+        return value == null ? "null" : "\"" + value + "\"";
+    }
+
+    private void lookupCases() throws SQLException {
+        for (String[] c : section("lookup", "name", "code", "make", "row", "description")) {
+            String name = c[0];
+            String code = c[1];
+            String make = c[2];
+            String row = c[3];
+            String pinned = c[4];
+            String label = name + ": getDTC(" + quote(code) + ", " + quote(make) + ")";
+
+            DTCDatabase.DTC dtc = db.getDTC(code, make);
+            String description = db.getDescription(code, make);
+            if (make == null) {
+                // The one-argument forms must agree with a null manufacturer.
+                DTCDatabase.DTC alone = db.getDTC(code);
+                check((alone == null) == (dtc == null)
+                        && (alone == null || alone.description.equals(dtc.description)),
+                    name + ": getDTC(" + quote(code) + ") gave " + alone + ", with a null make " + dtc);
+                check(Objects.equals(db.getDescription(code), description),
+                    name + ": getDescription(" + quote(code) + ") differs from the null-make answer");
+            }
+
+            if (row == null) {
+                check(dtc == null, label + " should find nothing, got " + dtc);
+                check(description == null, label + ": getDescription should be null, got " + quote(description));
+                continue;
+            }
+
+            String want = storedDescription(code, row);
+            if (want == null) {
+                check(false, label + ": the case table names row " + row + ", which is not in the database");
+                continue;
+            }
+            if (dtc == null) {
+                check(false, label + " should return the " + row + " row, got nothing");
+                continue;
+            }
+
+            boolean generic = "GENERIC".equals(row);
+            check(dtc.code.equals(code.trim().toUpperCase(Locale.ROOT)), label + ": code is " + quote(dtc.code));
+            check(want.equals(dtc.description), label + " should be " + quote(want) + ", got " + quote(dtc.description));
+            check(want.equals(description), label + ": getDescription gave " + quote(description) + ", not " + quote(want));
+            check(row.equals(dtc.manufacturer), label + ": manufacturer is " + quote(dtc.manufacturer));
+            check(dtc.isGeneric() == generic, label + ": isGeneric() is " + dtc.isGeneric());
+            check(dtc.isManufacturerSpecific() != generic,
+                label + ": isManufacturerSpecific() is " + dtc.isManufacturerSpecific());
+            if (pinned != null) {
+                check(want.equals(pinned), label + ": the database says " + quote(want) + ", the case table " + quote(pinned));
+            }
+        }
+    }
+
+    private void batchCases() throws SQLException {
+        for (String[] c : section("batch", "name", "codes", "rows", "make")) {
+            List<String> codes = new ArrayList<>();
+            for (String[] entry : entries(c[1])) {
+                codes.add(entry[1]);
+            }
+            String make = c[3];
+            String label = c[0] + ": getDescriptions(" + codes + ", " + quote(make) + ")";
+
+            Map<String, String> want = new LinkedHashMap<>();
+            for (String[] entry : entries(c[2])) {
+                String stored = storedDescription(entry[0], entry[1]);
+                check(stored != null, label + ": the case table names row " + entry[1] + " for " + entry[0]
+                    + ", which is not in the database");
+                want.put(entry[0], stored);
+            }
+
+            Map<String, String> got = make == null ? db.getDescriptions(codes) : db.getDescriptions(codes, make);
+            check(want.equals(got), label + " should be " + want + ", got " + got);
+        }
+        check(db.getDescriptions(null).isEmpty(), "getDescriptions(null) should be empty");
+        check(new ArrayList<>(db.getDescriptions(Arrays.asList("P0300", null), "FORD").keySet())
+                .equals(Arrays.asList("P0300")),
+            "getDescriptions with a null entry should skip it and keep P0300");
+    }
+
+    private void definitionsCases() throws SQLException {
+        for (String[] c : section("definitions", "name", "code", "includes")) {
+            String code = c[1];
+            String label = c[0] + ": getDefinitions(" + quote(code) + ")";
+
+            List<String> want = stored(
+                "SELECT manufacturer || ' | ' || description FROM dtc_definitions WHERE code = ? AND locale = 'en' " +
+                    "ORDER BY (manufacturer = 'GENERIC') DESC, manufacturer",
+                code.trim().toUpperCase(Locale.ROOT));
+
+            List<String> got = new ArrayList<>();
+            List<String> makes = new ArrayList<>();
+            boolean flagsMatch = true;
+            for (DTCDatabase.DTC dtc : db.getDefinitions(code)) {
+                makes.add(dtc.manufacturer);
+                got.add(dtc.manufacturer + " | " + dtc.description);
+                flagsMatch = flagsMatch && dtc.isGeneric() == "GENERIC".equals(dtc.manufacturer);
+            }
+
+            check(got.equals(want), label + " should be the " + want.size() + " rows in the database, got " + got);
+            check(flagsMatch, label + ": isGeneric() does not match the manufacturer");
+
+            List<String[]> includes = entries(c[2]);
+            if (includes.isEmpty()) {
+                check(got.isEmpty(), label + " should be empty, got " + got);
+            }
+            for (String[] entry : includes) {
+                check(makes.contains(entry[1]), label + " should include " + entry[1] + ", got " + makes);
+            }
+        }
+        check(db.getDefinitions(null).isEmpty(), "getDefinitions(null) should be empty");
+    }
+
+    private void manufacturerCodesCases() throws SQLException {
+        for (String[] c : section("manufacturer_codes", "make", "row")) {
+            String make = c[0];
+            String row = c[1];
+            String label = "getManufacturerCodes(" + quote(make) + ")";
+
+            List<String> got = new ArrayList<>();
+            boolean sameMake = true;
+            for (DTCDatabase.DTC dtc : db.getManufacturerCodes(make, ALL_ROWS)) {
+                got.add(dtc.code);
+                sameMake = sameMake && dtc.manufacturer.equals(row);
+            }
+
+            if (row == null) {
+                check(got.isEmpty(), label + " should be empty, got " + got.size() + " rows");
+                continue;
+            }
+
+            List<String> want = stored(
+                "SELECT code FROM dtc_definitions WHERE manufacturer = ? AND locale = 'en' ORDER BY code", row);
+
+            check(!want.isEmpty(), label + ": the case table names make key " + row + ", which has no rows");
+            check(got.equals(want), label + " should list the " + want.size() + " " + row + " codes, got " + got.size());
+            check(sameMake, label + ": rows of another make came back");
+
+            // The default limit of 200 returns the first codes in code order.
+            List<String> first = new ArrayList<>();
+            for (DTCDatabase.DTC dtc : db.getManufacturerCodes(make)) {
+                first.add(dtc.code);
+            }
+            check(first.equals(want.subList(0, Math.min(200, want.size()))),
+                label + " with the default limit should be the first " + Math.min(200, want.size())
+                    + " " + row + " codes in code order, got " + first.size());
+        }
+        check(db.getManufacturerCodes(null).isEmpty(), "getManufacturerCodes(null) should be empty");
+    }
+
+    /**
+     * On a phone set to Turkish, "i".toUpperCase() is a dotted capital I, so
+     * "mitsubishi" would match no stored key. The wrapper upper-cases with
+     * Locale.ROOT.
+     */
+    private void turkishDefaultLocale() throws SQLException {
+        List<String> codes = stored(
+            "SELECT code FROM dtc_definitions WHERE manufacturer = 'MITSUBISHI' AND locale = 'en' ORDER BY code");
+        if (codes.isEmpty()) {
+            check(false, "the database has no MITSUBISHI rows to check the Turkish locale with");
+            return;
+        }
+        String code = codes.get(0);
+        String want = storedDescription(code, "MITSUBISHI");
+
+        Locale before = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+        try {
+            db.clearCache();
+            String lowerCode = code.toLowerCase(Locale.ROOT);
+            DTCDatabase.DTC dtc = db.getDTC(lowerCode, "mitsubishi");
+            check(dtc != null && "MITSUBISHI".equals(dtc.manufacturer) && want.equals(dtc.description),
+                "Turkish default locale: getDTC(" + quote(lowerCode) + ", \"mitsubishi\") should be the MITSUBISHI row, got " + dtc);
+            check(want.equals(db.getDescription(lowerCode, "mitsubishi")),
+                "Turkish default locale: getDescription(" + quote(lowerCode) + ", \"mitsubishi\") should be " + quote(want));
+            check(db.getManufacturerCodes("mitsubishi", ALL_ROWS).size() == codes.size(),
+                "Turkish default locale: getManufacturerCodes(\"mitsubishi\") should list " + codes.size() + " codes");
+            check(db.getDescriptions(Arrays.asList(lowerCode), "infiniti").keySet().equals(
+                    db.getDescriptions(Arrays.asList(code), "INFINITI").keySet()),
+                "Turkish default locale: a batch lookup with make \"infiniti\" should match \"INFINITI\"");
+        } finally {
+            Locale.setDefault(before);
+            db.clearCache();
+        }
+    }
+
+    private void codeTypeHelpers() {
+        check(DTCDatabase.getCodeType("P0420") == 'P', "getCodeType(\"P0420\") should be P");
+        check(DTCDatabase.getCodeType(" p0420 ") == 'P', "getCodeType(\" p0420 \") should be P, got '"
+            + DTCDatabase.getCodeType(" p0420 ") + "'");
+        check(DTCDatabase.getCodeType("") == '?', "getCodeType(\"\") should be ?");
+        check(DTCDatabase.getCodeType("   ") == '?', "getCodeType of a blank string should be ?");
+        check(DTCDatabase.getCodeType(null) == '?', "getCodeType(null) should be ?");
+        check(DTCDatabase.formatCodeWithType(" u0100").endsWith("(Network)"),
+            "formatCodeWithType(\" u0100\") should name the Network type, got "
+                + quote(DTCDatabase.formatCodeWithType(" u0100")));
+    }
+
+    private static void deleteTree(File file) {
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                deleteTree(child);
+            }
+        }
+        file.delete();
+    }
+
+    /** An app whose assets are the module's assets folder and whose data lives in a temporary folder. */
+    private static final class FakeContext extends Context {
+        private final File assets;
+        private final File dataDir;
+
+        FakeContext(File assets, File dataDir) {
+            this.assets = assets;
+            this.dataDir = dataDir;
+        }
+
+        @Override
+        public Context getApplicationContext() {
+            return this;
+        }
+
+        @Override
+        public File getDatabasePath(String name) {
+            // Not created here: the databases folder does not exist on a fresh install.
+            return new File(new File(dataDir, "databases"), name);
+        }
+
+        @Override
+        public AssetManager getAssets() {
+            return new AssetManager() {
+                @Override
+                public InputStream open(String fileName) throws IOException {
+                    return Files.newInputStream(new File(assets, fileName).toPath());
+                }
+            };
+        }
+
+        @Override
+        public PackageManager getPackageManager() {
+            return new PackageManager() {
+                @Override
+                public PackageInfo getPackageInfo(String packageName, int flags) throws NameNotFoundException {
+                    if (!getPackageName().equals(packageName)) {
+                        throw new NameNotFoundException(packageName);
+                    }
+                    PackageInfo info = new PackageInfo();
+                    info.lastUpdateTime = 1L;
+                    return info;
+                }
+            };
+        }
+
+        @Override
+        public String getPackageName() {
+            return "com.dtcdatabase.jvmtest";
+        }
+    }
+}
