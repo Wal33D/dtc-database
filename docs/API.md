@@ -16,6 +16,32 @@ Primary table: `dtc_definitions`
 
 Composite primary key: `(code, manufacturer, locale)`.
 
+## Lookup Rules (Python, Java, TypeScript)
+
+The three wrappers give the same answer for the same input. One table of cases,
+`tests/lookup_cases.json`, is run against all of them (`python3 test.py`,
+`java/run-tests.sh`, `npm test` in `typescript/`).
+
+- **Codes.** Case and surrounding spaces do not matter: `" p0420 "` is `P0420`.
+  Results and batch keys carry the code in upper case.
+- **Without a manufacturer.** Only the standard (`GENERIC`) definition is
+  returned. A code in a manufacturer-controlled range has no standard
+  definition (P1690 has one meaning for Ford and another for GM), so the lookup
+  returns nothing rather than one make's meaning. The Android library does the
+  same.
+- **Every meaning of a code.** `get_definitions(code)` (Python) and
+  `getDefinitions(code)` (Java, TypeScript) return all definitions of a code,
+  the standard one first and then each manufacturer's, for apps that do not
+  know the make and want to list them.
+- **With a manufacturer.** That manufacturer's definition is returned when it
+  has one for the code; otherwise the standard (`GENERIC`) definition. A
+  manufacturer the database does not know behaves the same way.
+- **Manufacturer names.** Case and surrounding spaces do not matter. The make
+  names a VIN decoder returns are accepted next to the keys the database
+  stores: `CHEVROLET` (stored as `CHEVY`), `MERCEDES-BENZ` or `MERCEDES BENZ`
+  (stored as `MERCEDES`) and `VW` (stored as `VOLKSWAGEN`). The `manufacturer`
+  field of a result is always the stored key.
+
 ## Python API (`python/dtc_database.py`)
 
 ### `DTCDatabase(db_path: str | None = None, locale: str = "en", cache_size: int = 100)`
@@ -24,10 +50,11 @@ Composite primary key: `(code, manufacturer, locale)`.
 
 - `get_dtc(code: str, manufacturer: str | None = None) -> DTC | None`
 - `get_description(code: str, manufacturer: str | None = None) -> str | None`
+- `get_definitions(code: str) -> list[DTC]`
 - `search(keyword: str, limit: int = 50) -> list[DTC]`
 - `get_by_type(code_type: str, limit: int = 100) -> list[DTC]`
 - `get_manufacturer_codes(manufacturer: str, limit: int = 200) -> list[DTC]`
-- `batch_lookup(codes: list[str]) -> dict[str, str]`
+- `batch_lookup(codes: list[str], manufacturer: str | None = None) -> dict[str, str]`
 - `get_statistics() -> dict[str, int]`
 - `set_locale(locale: str) -> None`
 - `close() -> None`
@@ -49,8 +76,10 @@ from python.dtc_database import DTCDatabase
 
 db = DTCDatabase("data/dtc_codes.db")
 
-print(db.get_description("P0171"))                 # generic-first lookup
+print(db.get_description("P0171"))                 # standard definition
 print(db.get_description("P1690", "FORD"))         # manufacturer lookup + fallback
+print(db.get_description("P1690"))                 # None: no standard definition
+print(db.get_definitions("P1690"))                 # every make's definition
 print(db.get_manufacturer_codes("BMW", limit=5))   # manufacturer list
 
 stats = db.get_statistics()
@@ -73,7 +102,9 @@ db.close()
 - `DTC getDTC(String code, String manufacturer)`
 - `String getDescription(String code)`
 - `String getDescription(String code, String manufacturer)`
+- `List<DTC> getDefinitions(String code)`
 - `Map<String, String> getDescriptions(List<String> codes)`
+- `Map<String, String> getDescriptions(List<String> codes, String manufacturer)`
 - `List<DTC> search(String keyword)`
 - `List<DTC> search(String keyword, int limit)`
 - `List<DTC> getByType(char type)`
@@ -131,8 +162,9 @@ Methods:
 
 - `getDTC(code, manufacturer?)`
 - `getDescription(code, manufacturer?)`
+- `getDefinitions(code)`
 - `search(keyword, limit?)`
-- `batchLookup(codes)`
+- `batchLookup(codes, manufacturer?)`
 - `getByType(type, limit?)`
 - `getManufacturerCodes(manufacturer, limit?)`
 - `getStatistics()`

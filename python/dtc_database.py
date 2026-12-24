@@ -14,6 +14,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional
 
+# Make names an app may pass (a VIN decoder returns "CHEVROLET" and
+# "MERCEDES-BENZ") that differ from the key the database stores.
+# The Java and TypeScript wrappers carry the same table; tests/lookup_cases.json
+# checks that all three resolve the same names.
+MANUFACTURER_ALIASES = {
+    "CHEVROLET": "CHEVY",
+    "MERCEDES-BENZ": "MERCEDES",
+    "MERCEDES BENZ": "MERCEDES",
+    "VW": "VOLKSWAGEN",
+}
+
 
 @dataclass
 class DTC:
@@ -143,7 +154,7 @@ class DTCDatabase:
         if manufacturer is None:
             return None
         cleaned = manufacturer.strip().upper()
-        return cleaned or None
+        return MANUFACTURER_ALIASES.get(cleaned, cleaned) or None
 
     def _cache_get(self, key: str) -> Optional[str]:
         if key not in self.cache:
@@ -179,7 +190,10 @@ class DTCDatabase:
 
         Args:
             code: DTC code (e.g., 'P0171')
-            manufacturer: Optional manufacturer context (e.g., 'FORD')
+            manufacturer: Optional manufacturer context (e.g., 'FORD').
+                Case does not matter, and the usual make names are accepted
+                ('CHEVROLET', 'MERCEDES-BENZ', 'VW'). Without one, only the
+                standard (generic) definition is returned; see get_dtc.
 
         Returns:
             Description string or None if not found.
@@ -207,6 +221,10 @@ class DTCDatabase:
             code: DTC code.
             manufacturer: Optional manufacturer context. If provided, lookup
                 tries that manufacturer first, then falls back to generic.
+                Without one, only the standard (generic) definition is
+                returned: a code that means different things on different
+                makes (P1690 has one meaning for Ford and another for GM)
+                gives None. Use get_definitions to list every meaning.
 
         Returns:
             DTC object or None if not found.
@@ -232,24 +250,11 @@ class DTCDatabase:
             if row:
                 return self._row_to_dtc(row)
 
-            cursor.execute(
-                """
-                SELECT code, description, type, manufacturer, is_generic, locale
-                FROM dtc_definitions
-                WHERE code = ? AND manufacturer = 'GENERIC' AND locale = ?
-                LIMIT 1
-                """,
-                (normalized_code, self.locale),
-            )
-            row = cursor.fetchone()
-            return self._row_to_dtc(row) if row else None
-
         cursor.execute(
             """
             SELECT code, description, type, manufacturer, is_generic, locale
             FROM dtc_definitions
-            WHERE code = ? AND locale = ?
-            ORDER BY is_generic DESC
+            WHERE code = ? AND manufacturer = 'GENERIC' AND locale = ?
             LIMIT 1
             """,
             (normalized_code, self.locale),
@@ -257,20 +262,51 @@ class DTCDatabase:
         row = cursor.fetchone()
         return self._row_to_dtc(row) if row else None
 
-    def batch_lookup(self, codes: List[str]) -> Dict[str, str]:
+    def get_definitions(self, code: str) -> List[DTC]:
+        """
+        Get every definition of a code: the standard (generic) one first if
+        there is one, then each manufacturer's, in manufacturer order.
+
+        Use this to show what a manufacturer-specific code means on each make
+        when the vehicle's make is not known.
+
+        Args:
+            code: DTC code.
+
+        Returns:
+            List of DTCs; empty if the code is not in the database.
+        """
+        if not self.conn:
+            return []
+
+        cursor = self.conn.cursor()
+        cursor.execute(
+            """
+            SELECT code, description, type, manufacturer, is_generic, locale
+            FROM dtc_definitions
+            WHERE code = ? AND locale = ?
+            ORDER BY (manufacturer = 'GENERIC') DESC, manufacturer ASC
+            """,
+            (self._normalize_code(code), self.locale),
+        )
+        return [self._row_to_dtc(row) for row in cursor.fetchall()]
+
+    def batch_lookup(self, codes: List[str], manufacturer: Optional[str] = None) -> Dict[str, str]:
         """
         Look up multiple codes at once.
 
         Args:
             codes: List of DTC codes.
+            manufacturer: Optional manufacturer context, as for get_dtc.
 
         Returns:
-            Dictionary mapping uppercase codes to descriptions.
+            Dictionary mapping uppercase codes to descriptions. Codes with no
+            definition are left out.
         """
         results: Dict[str, str] = {}
         for code in codes:
             normalized_code = self._normalize_code(code)
-            desc = self.get_description(normalized_code)
+            desc = self.get_description(normalized_code, manufacturer)
             if desc:
                 results[normalized_code] = desc
         return results

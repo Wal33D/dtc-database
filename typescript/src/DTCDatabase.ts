@@ -13,6 +13,32 @@ interface DTCRow {
 }
 
 /**
+ * Make names an app may pass (a VIN decoder returns "CHEVROLET" and
+ * "MERCEDES-BENZ") that differ from the key the database stores.
+ * The Python and Java wrappers carry the same table; tests/lookup_cases.json
+ * checks that all three resolve the same names.
+ */
+const MANUFACTURER_ALIASES: Record<string, string> = {
+  'CHEVROLET': 'CHEVY',
+  'MERCEDES-BENZ': 'MERCEDES',
+  'MERCEDES BENZ': 'MERCEDES',
+  'VW': 'VOLKSWAGEN'
+};
+
+/**
+ * Turn a make name as typed into the key the database stores, or null when
+ * no make was given.
+ */
+function normalizeManufacturer(manufacturer?: string | null): string | null {
+  if (manufacturer === undefined || manufacturer === null) return null;
+  const cleaned = manufacturer.trim().toUpperCase();
+  if (!cleaned) return null;
+  return Object.prototype.hasOwnProperty.call(MANUFACTURER_ALIASES, cleaned)
+    ? MANUFACTURER_ALIASES[cleaned]
+    : cleaned;
+}
+
+/**
  * DTC Database - OBD-II Diagnostic Trouble Code Database
  *
  * Provides access to 18,805 diagnostic code definitions including:
@@ -69,63 +95,95 @@ export class DTCDatabase {
     }
   }
 
+  /** Turn a database row into the DTC shape callers get. */
+  private toDTC(row: DTCRow): DTC {
+    return {
+      code: row.code,
+      description: row.description,
+      type: row.type as DTCType,
+      manufacturer: row.manufacturer === 'GENERIC' ? null : row.manufacturer,
+      isGeneric: row.manufacturer === 'GENERIC'
+    };
+  }
+
   /**
    * Get a DTC by code
    *
    * @param code - The diagnostic code (e.g., "P0420")
-   * @param manufacturer - Optional manufacturer name for specific lookups
+   * @param manufacturer - Optional manufacturer name. With one, the lookup
+   *   tries that manufacturer's definition first and falls back to the
+   *   standard (generic) one. Case does not matter, and the usual make names
+   *   are accepted ("CHEVROLET", "MERCEDES-BENZ", "VW"). Without one, only
+   *   the standard definition is returned: a code that means different things
+   *   on different makes (P1690 has one meaning for Ford and another for GM)
+   *   gives null. Use getDefinitions to list every meaning.
    * @returns DTC object or null if not found
    */
-  getDTC(code: string, manufacturer?: string): DTC | null {
+  getDTC(code: string, manufacturer?: string | null): DTC | null {
     const normalizedCode = code.toUpperCase().trim();
+    const normalizedManufacturer = normalizeManufacturer(manufacturer);
 
-    const stmt = manufacturer
-      ? this.db.prepare(`
-          SELECT code, description, type, manufacturer
-          FROM dtc_definitions
-          WHERE code = ? AND manufacturer = ? AND locale = 'en'
-          LIMIT 1
-        `)
-      : this.db.prepare(`
-          SELECT code, description, type, manufacturer
-          FROM dtc_definitions
-          WHERE code = ? AND locale = 'en'
-          ORDER BY is_generic DESC
-          LIMIT 1
-        `);
+    if (normalizedManufacturer) {
+      const byManufacturer = this.db.prepare(`
+        SELECT code, description, type, manufacturer
+        FROM dtc_definitions
+        WHERE code = ? AND manufacturer = ? AND locale = 'en'
+        LIMIT 1
+      `).get(normalizedCode, normalizedManufacturer) as DTCRow | undefined;
+      if (byManufacturer) return this.toDTC(byManufacturer);
+    }
 
-    const result = manufacturer
-      ? stmt.get(normalizedCode, manufacturer) as DTCRow | undefined
-      : stmt.get(normalizedCode) as DTCRow | undefined;
+    const generic = this.db.prepare(`
+      SELECT code, description, type, manufacturer
+      FROM dtc_definitions
+      WHERE code = ? AND manufacturer = 'GENERIC' AND locale = 'en'
+      LIMIT 1
+    `).get(normalizedCode) as DTCRow | undefined;
 
-    if (!result) return null;
+    return generic ? this.toDTC(generic) : null;
+  }
 
-    return {
-      code: result.code,
-      description: result.description,
-      type: result.type as DTCType,
-      manufacturer: result.manufacturer === 'GENERIC' ? null : result.manufacturer,
-      isGeneric: result.manufacturer === 'GENERIC'
-    };
+  /**
+   * Get every definition of a code: the standard (generic) one first if
+   * there is one, then each manufacturer's, in manufacturer order.
+   *
+   * Use this to show what a manufacturer-specific code means on each make
+   * when the vehicle's make is not known.
+   *
+   * @param code - The diagnostic code
+   * @returns Array of DTCs; empty if the code is not in the database
+   */
+  getDefinitions(code: string): DTC[] {
+    const rows = this.db.prepare(`
+      SELECT code, description, type, manufacturer
+      FROM dtc_definitions
+      WHERE code = ? AND locale = 'en'
+      ORDER BY (manufacturer = 'GENERIC') DESC, manufacturer ASC
+    `).all(code.toUpperCase().trim()) as DTCRow[];
+
+    return rows.map(row => this.toDTC(row));
   }
 
   /**
    * Get description for a DTC code
    *
    * @param code - The diagnostic code
-   * @param manufacturer - Optional manufacturer name
+   * @param manufacturer - Optional manufacturer name, as for getDTC
    * @returns Description string or null if not found
    */
-  getDescription(code: string, manufacturer?: string): string | null {
+  getDescription(code: string, manufacturer?: string | null): string | null {
     const normalizedCode = code.toUpperCase().trim();
-    const cacheKey = manufacturer ? `${normalizedCode}:${manufacturer}` : normalizedCode;
+    const normalizedManufacturer = normalizeManufacturer(manufacturer);
+    const cacheKey = normalizedManufacturer
+      ? `${normalizedCode}:${normalizedManufacturer}`
+      : normalizedCode;
 
     // Check cache first
     if (this.cache.has(cacheKey)) {
       return this.cache.get(cacheKey)!;
     }
 
-    const dtc = this.getDTC(normalizedCode, manufacturer);
+    const dtc = this.getDTC(normalizedCode, normalizedManufacturer);
     if (!dtc) return null;
 
     // Update cache (LRU-style)
@@ -170,15 +228,18 @@ export class DTCDatabase {
    * Batch lookup of multiple codes
    *
    * @param codes - Array of diagnostic codes
-   * @returns Map of code to description
+   * @param manufacturer - Optional manufacturer name, as for getDTC
+   * @returns Map of code (trimmed, upper case) to description; codes with no
+   *   definition are left out
    */
-  batchLookup(codes: string[]): Map<string, string> {
+  batchLookup(codes: string[], manufacturer?: string | null): Map<string, string> {
     const results = new Map<string, string>();
 
     for (const code of codes) {
-      const description = this.getDescription(code);
+      const normalizedCode = code.toUpperCase().trim();
+      const description = this.getDescription(normalizedCode, manufacturer);
       if (description) {
-        results.set(code.toUpperCase(), description);
+        results.set(normalizedCode, description);
       }
     }
 
@@ -215,11 +276,15 @@ export class DTCDatabase {
   /**
    * Get manufacturer-specific codes
    *
-   * @param manufacturer - Manufacturer name (e.g., "FORD", "BMW")
+   * @param manufacturer - Manufacturer name (e.g., "FORD", "BMW"); case does
+   *   not matter and the usual make names are accepted
    * @param limit - Maximum results (default: 200)
    * @returns Array of manufacturer-specific DTCs
    */
   getManufacturerCodes(manufacturer: string, limit: number = 200): DTC[] {
+    const normalizedManufacturer = normalizeManufacturer(manufacturer);
+    if (!normalizedManufacturer) return [];
+
     const stmt = this.db.prepare(`
       SELECT code, description, type, manufacturer
       FROM dtc_definitions
@@ -228,7 +293,7 @@ export class DTCDatabase {
       LIMIT ?
     `);
 
-    const results = stmt.all(manufacturer.toUpperCase(), limit) as DTCRow[];
+    const results = stmt.all(normalizedManufacturer, limit) as DTCRow[];
 
     return results.map(row => ({
       code: row.code,

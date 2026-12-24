@@ -135,8 +135,7 @@ dtc-database/
 ├── python/
 │   └── dtc_database.py               # Python wrapper
 ├── java/
-│   ├── DTCDatabaseCore.java          # JVM core wrapper
-│   └── DTCDatabaseAndroid.java       # Legacy Android wrapper (kept for reference)
+│   └── DTCDatabaseCore.java          # JVM core wrapper
 ├── android/
 │   └── dtc-database-android/         # Android library module
 ├── typescript/
