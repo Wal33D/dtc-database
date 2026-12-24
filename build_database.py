@@ -6,21 +6,73 @@ Preserves manufacturer-specific definitions
 Author: Wal33D
 """
 
+import re
+import shutil
 import sqlite3
 import os
+import sys
 from pathlib import Path
 from collections import defaultdict
 from typing import Dict, Set, Any
 
-def build_database():
-    """Build database preserving manufacturer context"""
+REPO_ROOT = Path(__file__).resolve().parent
+SOURCE_DIR = REPO_ROOT / 'data' / 'source-data'
+DB_PATH = REPO_ROOT / 'data' / 'dtc_codes.db'
 
-    # Remove old database
-    db_path = 'data/dtc_codes.db'
+# Every other place the database file is shipped from. Each one is a byte
+# copy of DB_PATH, written by this script so the copies cannot drift apart.
+SHIPPED_COPIES = [
+    REPO_ROOT / 'android' / 'dtc-database-android' / 'src' / 'main' / 'assets' / 'dtc_codes.db',
+]
+
+
+GENERIC_FILES = ['p_codes', 'b_codes', 'c_codes', 'u_codes']
+
+# A DTC is a system letter and four hexadecimal digits
+CODE_PATTERN = re.compile(r'[PBCU][0-9A-F]{4}')
+
+
+class BuildError(Exception):
+    """The source files hold lines the database must not be built from"""
+
+
+def is_manufacturer_range(code):
+    """True for codes SAE J2012 leaves to each manufacturer to define.
+
+    P1xxx, P3000-P33FF, B1xxx, B2xxx, C1xxx, C2xxx, U1xxx and U2xxx mean
+    different things on different makes, so they can never be generic.
+    """
+    if code[0] == 'P':
+        return code[1] == '1' or (code[1] == '3' and code[2] in '0123')
+    return code[1] in '12'
+
+
+def build_database(db_path=DB_PATH, source_dir=SOURCE_DIR):
+    """Build database preserving manufacturer context
+
+    Raises BuildError, and leaves any existing database untouched, when a
+    source file holds a line that must be fixed by hand first.
+    """
+
+    # Build next to the target and move it into place only when it is complete
+    final_path = str(db_path)
+    db_path = final_path + '.tmp'
     if os.path.exists(db_path):
         os.remove(db_path)
 
     conn = sqlite3.connect(db_path)
+    try:
+        _fill_database(conn, source_dir)
+    except BaseException:
+        conn.close()
+        os.remove(db_path)
+        raise
+    conn.close()
+    os.replace(db_path, final_path)
+    print(f"\nDatabase saved as: {final_path}")
+
+
+def _fill_database(conn, source_dir):
     cursor = conn.cursor()
 
     # Create improved schema
@@ -65,8 +117,10 @@ def build_database():
         )
     ''')
 
-    source_dir = Path('data/source-data')
+    source_dir = Path(source_dir)
     total_entries = 0
+    errors = []
+    first_seen: Dict[Any, str] = {}
     manufacturer_stats: Dict[str, Dict[str, Any]] = defaultdict(lambda: {'total': 0, 'unique': set(), 'P': 0, 'B': 0, 'C': 0, 'U': 0})
 
     # Process each file
@@ -74,7 +128,7 @@ def build_database():
         file_name = file_path.stem
 
         # Determine manufacturer
-        if file_name in ['p_codes', 'b_codes', 'c_codes', 'u_codes']:
+        if file_name in GENERIC_FILES:
             manufacturer = 'GENERIC'
             is_generic = True
         else:
@@ -87,35 +141,53 @@ def build_database():
         with open(file_path, 'r', encoding='utf-8') as f:
             for line_num, line in enumerate(f, 1):
                 line = line.strip()
-                if ' - ' in line:
-                    parts = line.split(' - ', 1)
-                    if len(parts) == 2:
-                        code = parts[0].strip().upper()
-                        desc = parts[1].strip()
+                if not line:
+                    continue
 
-                        # Skip obvious data errors
-                        if len(code) == 5 and code[0] in 'PBCU':
-                            # Extract code type (P, B, C, or U)
-                            code_type = code[0]
+                code, separator, desc = line.partition(' - ')
+                code = code.strip().upper()
+                desc = desc.strip()
 
-                            # Insert definition
-                            try:
-                                cursor.execute('''
-                                    INSERT INTO dtc_definitions
-                                    (code, manufacturer, description, type, locale, is_generic, source_file)
-                                    VALUES (?, ?, ?, ?, 'en', ?, ?)
-                                ''', (code, manufacturer, desc, code_type, is_generic, file_name))
+                # A line that is not "CODE - description" is a data error
+                if not separator or not CODE_PATTERN.fullmatch(code) or not desc:
+                    errors.append(
+                        f"{file_path.name} line {line_num}: not a 'CODE - description' line: {line[:60]!r}")
+                    continue
 
-                                total_entries += 1
+                # Extract code type (P, B, C, or U)
+                code_type = code[0]
 
-                                # Update stats
-                                manufacturer_stats[manufacturer]['total'] += 1
-                                manufacturer_stats[manufacturer]['unique'].add(code)
-                                manufacturer_stats[manufacturer][code[0]] += 1
+                if is_generic and is_manufacturer_range(code):
+                    errors.append(
+                        f"{file_path.name} line {line_num}: {code} is in a "
+                        f"manufacturer-controlled range and cannot be generic")
+                    continue
 
-                            except sqlite3.IntegrityError:
-                                # Duplicate within same manufacturer file
-                                print(f"  Warning: Duplicate {code} in {file_name} line {line_num}")
+                # One code has one definition per manufacturer. Which of two
+                # lines is right has to be decided by hand in the source file.
+                if (manufacturer, code) in first_seen:
+                    errors.append(
+                        f"{file_path.name} line {line_num}: {code} is already defined for "
+                        f"{manufacturer} at {first_seen[(manufacturer, code)]}")
+                    continue
+                first_seen[(manufacturer, code)] = f"{file_path.name} line {line_num}"
+
+                # Insert definition
+                cursor.execute('''
+                    INSERT INTO dtc_definitions
+                    (code, manufacturer, description, type, locale, is_generic, source_file)
+                    VALUES (?, ?, ?, ?, 'en', ?, ?)
+                ''', (code, manufacturer, desc, code_type, is_generic, file_name))
+
+                total_entries += 1
+
+                # Update stats
+                manufacturer_stats[manufacturer]['total'] += 1
+                manufacturer_stats[manufacturer]['unique'].add(code)
+                manufacturer_stats[manufacturer][code[0]] += 1
+
+    if errors:
+        raise BuildError('\n'.join(errors))
 
     # Insert statistics
     for mfr, stats in manufacturer_stats.items():
@@ -169,8 +241,18 @@ def build_database():
     print(f"Generic codes: {generic_codes}")
     print(f"Manufacturer variations: {total_entries - generic_codes}")
 
-    conn.close()
-    print(f"\nDatabase saved as: {db_path}")
+
+def copy_to_shipped_locations(db_path=DB_PATH, copies=SHIPPED_COPIES):
+    """Copy the freshly built database over every other shipped copy"""
+    for copy_path in copies:
+        shutil.copyfile(db_path, copy_path)
+        print(f"Copied to: {copy_path}")
+
 
 if __name__ == '__main__':
-    build_database()
+    try:
+        build_database()
+    except BuildError as error:
+        print(f"\nBuild failed, database not written:\n{error}", file=sys.stderr)
+        sys.exit(1)
+    copy_to_shipped_locations()

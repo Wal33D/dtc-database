@@ -1052,8 +1052,6 @@ U069D - Lost Communication With Exhaust Gas Temperature Sensor Bank 2 Sensor 4
 U069E - Lost Communication with Coolant Heater A
 U069F - Lost Communication With Exhaust Pressure Sensor C
 U0901 - Invalid Data from Ion Sense Module
-U1000 - Manufacturer Controlled DTC
-U2000 - Manufacturer Controlled DTC
 U3000 - Control Module
 U3001 - Control Module Improper Shutdown Performance
 U3002 - Vehicle Identification Number

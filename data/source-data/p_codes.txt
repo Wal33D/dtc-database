@@ -3702,39 +3702,6 @@ P0EFB - Battery Charger A Input Voltage Sensor C Circuit
 P0EFC - Battery Charger A Input Voltage Sensor C Circuit Range/Performance
 P0EFD - Battery Charger A Input Voltage Sensor C Circuit Low
 P0EFE - Battery Charger A Input Voltage Sensor C Circuit High
-P1000 - Manufacturer Controlled DTC
-P1101 - MAF Sensor Out Of Self Test Range./KOER Not Able To Complete KOER Aborted
-P1130 - Lack Of HO2S Switch - Adaptive Fuel At Limit
-P1131 - Lack Of HO2S Switch - Sensor Indicates Lean
-P1133 - HO2S Insufficient Switching Sensor 1
-P1135 - Pedal Position Sensor A Circuit Intermittent
-P1148 - Closed Loop Control Function Bank 1
-P1151 - Lack Of HO2S21 Switch - Sensor Indicates Lean
-P1153 - Bank 2 Fuel Control Shifted Lean
-P1174 - Cam Sensor Fault
-P1258 - Pedal Correlation PDS1 and PDS2
-P1259 - Immobilizer to PCM Signal Error
-P1298 - IDM Failure
-P1299 - Cylinder Head Overtemperature Protection Active
-P1345 - SGC (Cam Position) Sensor Circuit Malfunction/ Crankshaft Position - Camshaft Position Correlation
-P1391 - Glow Plug Circuit Low Input (Bank #1)
-P1399 - Glow Plug Circuit High Side, High Input
-P1401 - DPFE Circuit High Input
-P1404 - IAT - B Circuit Malfunction/ Exhaust Gas Recirculation Closed Position Performance
-P1440 - Purge Valve Stuck Open
-P1443 - Evaporative Emission Control System Control Valve
-P1450 - Unable To Bleed Up Fuel Tank Vacuum
-P1456 - Fuel Tank Temperature Sensor Circuit Malfunction
-P1457 - Unable To Pull Vacuum In Tank
-P1491 - Secondary Switch Solenoid Circuit Malfunction
-P1494 - SPCUT Solenoid Circuit Malfunction
-P1516 - IMRC Input Error (Bank 1)
-P1682 - P1684
-P1682 - Metering Oil Pump Malfunction
-P1684 - Metering Oil Pump Position Sensor Circuit Malfunction
-P1800 - Transmission Clutch Interlock Safety Switch Circuit Failure
-P1870 - Transmission Component Slipping/ Transmission Mechanical Transfer Case 4x4 Switch Circuit Failure
-P1911 - VFS B Pressure Output Failed Low
 P2000 - NOx Adsorber Efficiency Below Threshold Bank 1
 P2001 - NOx Adsorber Efficiency Below Threshold Bank 2
 P2002 - Particulate Filter Efficiency Below Threshold Bank 1
@@ -7230,8 +7197,6 @@ P2EBF - Battery Charging Mode Switch Stuck
 P2EC0 - Turbocharger Compressor Outlet Temperature Sensor Circuit Low
 P2EC1 - Turbocharger Compressor Outlet Temperature Sensor Circuit High
 P2EC2 - Turbocharger Compressor Outlet Temperature Sensor Circuit Range/Perfomance
-P3000 - Manufacturer Controlled DTC
-P3400 - P34C8
 P3400 - Cylinder Deactivation System Bank 1
 P3401 - Cylinder 1 Deactivation/Intake Valve Control Circuit/Open
 P3402 - Cylinder 1 Deactivation/Intake Valve Control Circuit Performance

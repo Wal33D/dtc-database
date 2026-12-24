@@ -4,14 +4,283 @@ Test script to verify dtc_codes.db schema and functionality
 Tests the new schema with type and locale columns
 """
 
+import contextlib
+import io
+import os
+import re
 import sqlite3
 import sys
+import tempfile
+
+import build_database
+
+DB_PATH = 'data/dtc_codes.db'
+
+# Makes that share one manufacturer's code list. Makes not named here stand alone.
+BRAND_FAMILIES = {
+    'GM': ['GM', 'GMC', 'BUICK', 'CADILLAC', 'CHEVY', 'GEO', 'OLDSMOBILE', 'PONTIAC', 'SATURN'],
+    'CHRYSLER': ['CHRYSLER', 'DODGE', 'JEEP', 'PLYMOUTH'],
+    'FORD': ['FORD', 'LINCOLN', 'MERCURY'],
+    'HONDA': ['HONDA', 'ACURA'],
+    'NISSAN': ['NISSAN', 'INFINITI'],
+    'TOYOTA': ['TOYOTA', 'LEXUS'],
+}
+
+# OTHER is a mixed list with no make of its own, so it is not compared.
+UNBRANDED = {'GENERIC', 'OTHER'}
+
+# A make may share a few definitions with an unrelated make (Nissan and Mazda
+# share 27%). Half or more means the list was copied from the wrong brand.
+MAX_SHARED_WITH_OTHER_FAMILY = 0.5
+
+
+# A code with a generic definition means the same on every make. These are the
+# only make rows allowed on such a code: each one was read and is the make's
+# own wording of the generic definition. Anything else (a list of possible
+# causes, repair advice) would replace the real definition for that make.
+REVIEWED_GENERIC_OVERRIDES = {
+    ('BUICK', 'P0171'),   # System Lean Bank 1
+    ('CHEVY', 'P0342'),   # Camshaft Position Sensor A Bank 1 Low Input
+    ('DODGE', 'P0138'),   # HO2S12 High Voltage
+    ('DODGE', 'P0442'),   # Medium EVAP Leak
+    ('DODGE', 'P0455'),   # Large EVAP Leak
+    ('DODGE', 'P0601'),   # Internal PCM Controller Failure
+}
+
+
+def read_rows(db_path):
+    """All definition and statistics rows of a database file, in a fixed order"""
+    conn = sqlite3.connect(db_path)
+    try:
+        definitions = conn.execute("""
+            SELECT code, manufacturer, description, type, locale, is_generic, source_file
+            FROM dtc_definitions
+            ORDER BY code, manufacturer, locale
+        """).fetchall()
+        statistics = conn.execute("SELECT * FROM statistics ORDER BY manufacturer").fetchall()
+        return definitions + statistics
+    finally:
+        conn.close()
+
+
+def test_shipped_copies():
+    """Every shipped database file is the one build_database.py makes from data/source-data"""
+    print("\n=== Testing Shipped Database Copies ===\n")
+
+    print("Test 6: Checking the database matches a fresh build from the source files...")
+    with tempfile.TemporaryDirectory() as tmp:
+        fresh_path = os.path.join(tmp, 'dtc_codes.db')
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                build_database.build_database(db_path=fresh_path)
+        except build_database.BuildError as error:
+            print(f"  ✗ FAIL: the source files do not build:\n{error}")
+            return False
+        fresh = read_rows(fresh_path)
+    shipped = read_rows(DB_PATH)
+    if shipped != fresh:
+        changed = set(shipped) ^ set(fresh)
+        print(f"  ✗ FAIL: {DB_PATH} differs from a fresh build in {len(changed)} rows, "
+              f"e.g. {sorted(changed)[:3]}. Run python3 build_database.py")
+        return False
+    print(f"  ✓ PASS: {DB_PATH} matches the source files ({len(shipped)} rows with statistics)")
+
+    print("\nTest 7: Checking every shipped copy is the same file...")
+    with open(DB_PATH, 'rb') as f:
+        main_bytes = f.read()
+    for copy_path in build_database.SHIPPED_COPIES:
+        with open(copy_path, 'rb') as f:
+            if f.read() != main_bytes:
+                print(f"  ✗ FAIL: {copy_path} is not a copy of {DB_PATH}. Run python3 build_database.py")
+                return False
+    print(f"  ✓ PASS: {len(build_database.SHIPPED_COPIES)} other shipped copy is identical to {DB_PATH}")
+    return True
+
+
+def test_brand_families():
+    """No make carries the code list of a make from another manufacturer"""
+    print("\n=== Testing Brand Lists ===\n")
+    print("Test 8: Checking no make holds another manufacturer's definitions...")
+
+    conn = sqlite3.connect(DB_PATH)
+    definitions = {}
+    for manufacturer, code, description in conn.execute(
+            "SELECT manufacturer, code, description FROM dtc_definitions"):
+        if manufacturer not in UNBRANDED:
+            definitions.setdefault(manufacturer, set()).add((code, description))
+    conn.close()
+
+    family_of = {make: family for family, makes in BRAND_FAMILIES.items() for make in makes}
+    for make in family_of:
+        if make not in definitions:
+            print(f"  ✗ FAIL: {make} has no definitions")
+            return False
+
+    failures = []
+    for make, rows in sorted(definitions.items()):
+        for other, other_rows in sorted(definitions.items()):
+            if make == other or family_of.get(make, make) == family_of.get(other, other):
+                continue
+            shared = len(rows & other_rows)
+            if rows == other_rows or shared >= MAX_SHARED_WITH_OTHER_FAMILY * len(rows):
+                failures.append(f"{make} shares {shared} of its {len(rows)} definitions with {other}")
+    if failures:
+        for failure in failures:
+            print(f"  ✗ FAIL: {failure}")
+        return False
+    print(f"  ✓ PASS: {len(definitions)} makes checked, none holds another manufacturer's list")
+    return True
+
+
+def test_descriptions():
+    """Every description is text about the fault, not a stub"""
+    print("\n=== Testing Descriptions ===\n")
+    print("Test 9: Checking no description is only another code number...")
+
+    code_only = re.compile(r'[PBCU][0-9A-F]{4}', re.IGNORECASE)
+    conn = sqlite3.connect(DB_PATH)
+    stubs = [(code, manufacturer, description)
+             for code, manufacturer, description in conn.execute(
+                 "SELECT code, manufacturer, description FROM dtc_definitions ORDER BY code, manufacturer")
+             if code_only.fullmatch(description.strip())]
+    conn.close()
+    if stubs:
+        for code, manufacturer, description in stubs:
+            print(f"  ✗ FAIL: {manufacturer} {code} is described as '{description}'")
+        return False
+    print("  ✓ PASS: No description is a bare code number")
+    return True
+
+
+def build_from_lines(files):
+    """Run the builder on made-up source files; return the error text, or None if it built"""
+    with tempfile.TemporaryDirectory() as tmp:
+        source_dir = os.path.join(tmp, 'source-data')
+        os.mkdir(source_dir)
+        for name, lines in files.items():
+            with open(os.path.join(source_dir, name), 'w', encoding='utf-8') as f:
+                f.write('\n'.join(lines) + '\n')
+        db_path = os.path.join(tmp, 'dtc_codes.db')
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                build_database.build_database(db_path=db_path, source_dir=source_dir)
+        except build_database.BuildError as error:
+            if os.path.exists(db_path):
+                return "a database was written despite the error"
+            return str(error)
+        return None
+
+
+def test_generic_ranges():
+    """Only codes SAE defines for every make are generic"""
+    print("\n=== Testing Generic Code Ranges ===\n")
+    print("Test 10: Checking no manufacturer-controlled code is generic...")
+
+    conn = sqlite3.connect(DB_PATH)
+    rows = conn.execute(
+        "SELECT code, manufacturer, is_generic FROM dtc_definitions ORDER BY code, manufacturer").fetchall()
+    conn.close()
+
+    wrong_range = [code for code, manufacturer, is_generic in rows
+                   if (manufacturer == 'GENERIC' or is_generic) and build_database.is_manufacturer_range(code)]
+    if wrong_range:
+        print(f"  ✗ FAIL: {len(wrong_range)} generic rows are in manufacturer-controlled ranges "
+              f"(P1, P30-P33, B1, B2, C1, C2, U1, U2), e.g. {wrong_range[:5]}")
+        return False
+    print("  ✓ PASS: Generic rows are only P0, P2, P34-P3F, B0, B3, C0, C3, U0, U3")
+
+    mismatched = [(code, manufacturer) for code, manufacturer, is_generic in rows
+                  if bool(is_generic) != (manufacturer == 'GENERIC')]
+    if mismatched:
+        print(f"  ✗ FAIL: is_generic disagrees with the manufacturer on {len(mismatched)} rows, "
+              f"e.g. {mismatched[:5]}")
+        return False
+    print("  ✓ PASS: is_generic is set on GENERIC rows and only on them")
+
+    print("\nTest 11: Checking the builder refuses a manufacturer-controlled code in a generic file...")
+    for code in ['P1259', 'P3000', 'B1317', 'B2000', 'C1100', 'C2000', 'U1000', 'U2000']:
+        error = build_from_lines({'p_codes.txt': ['P0300 - Random/Multiple Cylinder Misfire Detected',
+                                                  f'{code} - Some Make Definition']})
+        if error is None or code not in error:
+            print(f"  ✗ FAIL: build_database.py accepted {code} as generic ({error})")
+            return False
+    for code in ['P0300', 'P2A00', 'P3400', 'B0001', 'B3000', 'C0035', 'C3000', 'U0100', 'U3000']:
+        error = build_from_lines({'p_codes.txt': [f'{code} - Some Generic Definition']})
+        if error is not None:
+            print(f"  ✗ FAIL: build_database.py refused generic {code}: {error}")
+            return False
+    print("  ✓ PASS: The build fails on P1, P30-P33, B1, B2, C1, C2, U1, U2 in a generic file")
+    return True
+
+
+def test_generic_overrides():
+    """A make row never replaces a generic definition unless it was reviewed"""
+    print("\n=== Testing Generic Definitions Per Make ===\n")
+    print("Test 12: Checking no make row replaces a generic definition unreviewed...")
+
+    conn = sqlite3.connect(DB_PATH)
+    overrides = conn.execute("""
+        SELECT d.manufacturer, d.code, d.description, g.description
+        FROM dtc_definitions d
+        JOIN dtc_definitions g
+          ON g.code = d.code AND g.locale = d.locale AND g.manufacturer = 'GENERIC'
+        WHERE d.manufacturer != 'GENERIC'
+        ORDER BY d.manufacturer, d.code
+    """).fetchall()
+    conn.close()
+
+    unreviewed = [row for row in overrides if (row[0], row[1]) not in REVIEWED_GENERIC_OVERRIDES]
+    if unreviewed:
+        makes = sorted({row[0] for row in unreviewed})
+        print(f"  ✗ FAIL: {len(unreviewed)} make rows replace a generic definition (makes: {', '.join(makes)})")
+        for manufacturer, code, description, generic in unreviewed[:5]:
+            print(f"    {manufacturer} {code}: '{description[:60]}' replaces '{generic[:60]}'")
+        return False
+    print(f"  ✓ PASS: {len(overrides)} make rows sit on a generic code, all reviewed")
+
+    print("\nTest 13: Checking the builder refuses a line it cannot read...")
+    for bad_line in ['PP2002 - Diesel Particulate Filter', 'P0G00 - Not A Hex Code', 'P0300', 'P0300 - ',
+                     'X0300 - Unknown System Letter', 'P030 - Code Too Short']:
+        error = build_from_lines({'ford_codes.txt': ['P1690 - Some Ford Definition', bad_line]})
+        if error is None or 'line 2' not in error:
+            print(f"  ✗ FAIL: build_database.py accepted the line {bad_line!r} ({error})")
+            return False
+    print("  ✓ PASS: The build fails on a line that is not 'CODE - description'")
+    return True
+
+
+def test_duplicates():
+    """A code listed twice for one make stops the build"""
+    print("\n=== Testing Duplicate Codes ===\n")
+    print("Test 14: Checking the builder refuses a code defined twice for one make...")
+
+    stuck_open = 'P1519 - Intake Manifold Runner Control Stuck Open'
+    stuck_closed = 'P1519 - Intake Manifold Runner Control Fault Stuck Closed'
+    cases = {
+        'two meanings in a make file': {'ford_codes.txt': [stuck_open, stuck_closed]},
+        'the same line twice': {'ford_codes.txt': [stuck_open, stuck_open]},
+        'lower and upper case': {'ford_codes.txt': [stuck_open, stuck_closed.lower()]},
+        'two generic files': {'p_codes.txt': ['P0300 - Random/Multiple Cylinder Misfire Detected'],
+                              'u_codes.txt': ['P0300 - Misfire']},
+    }
+    for name, files in cases.items():
+        error = build_from_lines(files)
+        if error is None or 'already defined' not in error:
+            print(f"  ✗ FAIL: build_database.py accepted a duplicate ({name}): {error}")
+            return False
+    error = build_from_lines({'ford_codes.txt': [stuck_closed], 'honda_codes.txt': ['P1519 - IAC Valve Circuit Failure']})
+    if error is not None:
+        print(f"  ✗ FAIL: build_database.py refused the same code on two makes: {error}")
+        return False
+    print("  ✓ PASS: The build fails on a duplicate and allows one code on several makes")
+    return True
+
 
 def test_database_schema():
     """Test that the database schema matches expectations"""
     print("=== Testing Database Schema ===\n")
 
-    db_path = 'data/dtc_codes.db'
+    db_path = DB_PATH
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
 
@@ -153,10 +422,18 @@ def test_database_schema():
     print(f"  Manufacturers: {mfr_count}")
 
     conn.close()
-
-    print("\n=== All Tests Passed! ===")
     return True
 
 if __name__ == '__main__':
-    success = test_database_schema()
+    success = all(test() for test in (
+        test_database_schema,
+        test_shipped_copies,
+        test_brand_families,
+        test_descriptions,
+        test_generic_ranges,
+        test_generic_overrides,
+        test_duplicates,
+    ))
+    if success:
+        print("\n=== All Tests Passed! ===")
     sys.exit(0 if success else 1)

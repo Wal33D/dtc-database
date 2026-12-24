@@ -128,7 +128,6 @@ P1266 - Cylinder 6 High To Low Side Short
 P1267 - Cylinder 7 High To Low Side Short
 P1268 - Cylinder 8 High To Low Side Short
 P1270 - Engine RPM or Vehicle Speed Limiter Reached
-P1270 - Engine RPM Or Speed Limiter Reached
 P1271 - Cylinder 1 High To Low Side Open
 P1272 - Cylinder 2 High To Low Side Open
 P1273 - Cylinder 3 High To Low Side Open
@@ -255,10 +254,8 @@ P1513 - Intake Manifold Runner Control Stuck Closed
 P1516 - Intake Manifold Runner Control Input Error
 P1517 - Intake Manifold Runner Control Input Error
 P1518 - Intake Manifold Runner Control Fault Stuck Open
-P1519 - Intake Manifold Runner Control Stuck Open
 P1520 - Intake Manifold Runner Control Circuit Fault
 P1519 - Intake Manifold Runner Control Fault Stuck Closed
-P1520 - Intake Manifold Runner Control Fault
 P1530 - Open or Short to A/C Compressor Clutch Circuit
 P1531 - Invalid Test Accelerator Pedal Movement
 P1532 - IMCC Circuit Malfunction Bank B

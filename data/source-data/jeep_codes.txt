@@ -41,7 +41,6 @@ P1477 - Too Much Secondary Air
 P1478 - Battery Temp Sensor Voltage Out Of Limit
 P1479 - Transmission Fan Relay Circuit Open Or Shorted
 P1480 - PCV Solenoid Valve Open Or Shorted
-P1480 - Open Or Shorted Condition Detected In The Positive Crankcase Ventilation (PCV
 P1481 - EATX RPM Pulse Generator Signal For Misfire Detection
 P1482 - Catalyst Temperature Sensor Circuit Shorted Low
 P1483 - Catalyst Temperature Sensor Circuit Shorted High

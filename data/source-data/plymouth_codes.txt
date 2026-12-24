@@ -57,7 +57,6 @@ P1450 - Barometric Pressure Sensor Circuit
 P1451 - Barometric Pressure Sensor Performance
 P1460 - Cooling Fan Control System
 P1480 - PCV Solenoid Valve Open Or Shorted
-P1480 - Open Or Shorted Condition Detected In The Positive Crankcase Ventilation (PCV)
 P1481 - EATX RPM pulse generator signal for misfire detection
 P1482 - Catalyst Temperature Sensor Circuit Shorted Low
 P1483 - Catalyst Temperature Sensor Circuit Shorted High

@@ -31,6 +31,44 @@ def test_dtc_database():
     generic_fallback = db.get_description("P0171", "FORD")
     assert generic_fallback is not None, "Generic fallback should exist for P0171"
 
+    # Generic codes that once returned a stub line ("P34C8", "P1684").
+    assert db.get_description("P3400") == "Cylinder Deactivation System Bank 1", \
+        f"P3400 should be the cylinder deactivation code, got {db.get_description('P3400')!r}"
+
+    # Manufacturer-controlled ranges are never reported as generic.
+    for code in ["P1259", "P1456", "P1101", "B1317", "C1100", "U1000"]:
+        dtc = db.get_dtc(code)
+        assert dtc is None or not dtc.is_generic, f"{code} should not be reported as generic"
+    assert "VTEC" in db.get_description("P1259", "HONDA"), "HONDA P1259 should be the VTEC fault"
+    assert db.get_dtc("P1259", "KIA") is None, "P1259 has no definition that applies to every make"
+
+    # A make with no row of its own for a standard code gets the standard definition.
+    for code in ["P0300", "P0128", "P0171", "P0420"]:
+        assert db.get_description(code, "AUDI") == db.get_description(code), \
+            f"AUDI {code} should be the generic definition, got {db.get_description(code, 'AUDI')!r}"
+    assert db.get_description("P0300") == "Random/Multiple Cylinder Misfire Detected"
+
+    # Codes that were listed twice with two meanings keep the right one.
+    assert "Stuck Open" in db.get_description("P1518", "FORD"), "FORD P1518 is the stuck-open code"
+    for make in ["FORD", "LINCOLN", "MERCURY"]:
+        assert "Stuck Closed" in db.get_description("P1519", make), \
+            f"{make} P1519 should say Stuck Closed, got {db.get_description('P1519', make)!r}"
+    assert "Lockup Solenoid" in db.get_description("P1753", "HONDA"), "HONDA P1753 is the lockup solenoid code"
+
+    # Each make answers with its own manufacturer's definitions.
+    assert db.get_description("P1105", "CHRYSLER") == db.get_description("P1105", "DODGE"), \
+        "CHRYSLER P1105 should be the Chrysler-family definition"
+    assert db.get_description("P1105", "CHRYSLER") != db.get_description("P1105", "GM"), \
+        "CHRYSLER P1105 should not be the GM definition"
+    assert db.get_description("P1690", "PONTIAC") == db.get_description("P1690", "GM"), \
+        "PONTIAC P1690 should be the GM definition"
+    assert db.get_description("P1690", "PONTIAC") != db.get_description("P1690", "DODGE"), \
+        "PONTIAC P1690 should not be the Chrysler-family definition"
+    assert db.get_description("P1105", "INFINITI") == db.get_description("P1105", "NISSAN"), \
+        "INFINITI P1105 should be the Nissan definition"
+    assert db.get_description("P1690", "INFINITI") != db.get_description("P1690", "HONDA"), \
+        "INFINITI P1690 should not be the Honda definition"
+
     # Search should return meaningful rows.
     results = db.search("oxygen", limit=10)
     assert results, "Search for oxygen should return results"

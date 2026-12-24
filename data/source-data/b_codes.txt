@@ -187,24 +187,6 @@ B0131 - A/V Sensor Washer Fluid C Control Circuit
 B0132 - A/V Sensor Washer Fluid D Control Circuit
 B0133 - A/V Sensor Washer Fluid E Control Circuit
 B0134 - A/V Sensor Washer Fluid F Control Circuit
-B1317 - Battery Voltage High
-B1318 - Battery Voltage Low
-B1342 - ECU Is Defective
-B1379 - Oil Change Reset Button Circuit Short To Ground
-B1380 - Oil Change Reset Button Circuit Failure
-B1381 - Oil Change Reset Button Circuit Open
-B1382 - Oil Change Reset Button Circuit Short To Battery
-B2000 - Manufacturer Controlled DTC
-B2200 - No Communication to TV Module (No Fitting of TV)
-B2201 - No Communication With Traffic MasterModule
-B2202 - No Communication to VICS Module (No Fitting of VICS)
-B2300 - Seat Driver Memory Position Error
-B2301 - Seat Passenger Memory Position Error
-B2320 - Mirror Driver Horizontal Feedback Potentiometer Circuit Failure
-B2321 - Mirror Driver Horizontal Feedback Potentiometer Circuit Open
-B2322 - Mirror Driver Horizontal Feedback Potentiometer Circuit Short to Battery
-B2323 - Mirror Driver Horizontal Feedback Potentiometer Circuit Short to Ground
-B2601 - No Latch Signal Sensed on Closing and Door Reversed
 B3000 - B3000-B3999 ISO/SAE Reserved
 B3A00 - A/C Refrigerant Distribution Valve Actuator C Stuck/Open
 B3A01 - A/C Refrigerant Distribution Valve Actuator C Control Circuit/Open
