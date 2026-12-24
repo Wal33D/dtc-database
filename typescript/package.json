@@ -10,6 +10,8 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "lint": "eslint src --ext .ts",
+    "prepack": "npm run build && node scripts/package-files.cjs copy",
+    "postpack": "node scripts/package-files.cjs clean",
     "prepublishOnly": "npm run build && npm test"
   },
   "keywords": [
@@ -53,11 +55,11 @@
     "typescript": "^5.0.0"
   },
   "engines": {
-    "node": ">=14.0.0"
+    "node": ">=18.0.0"
   },
   "files": [
     "dist",
-    "../data/dtc_codes.db",
+    "data/dtc_codes.db",
     "README.md",
     "LICENSE"
   ]

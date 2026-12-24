@@ -5,6 +5,10 @@ node_modules/
 dist/
 *.tsbuildinfo
 
+# Copied in from the repository root while packing (scripts/package-files.cjs)
+/data/
+/LICENSE
+
 # Coverage
 coverage/
 .nyc_output/

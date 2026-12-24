@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3';
+import * as fs from 'fs';
 import * as path from 'path';
 import { DTC, DTCType, DTCStatistics, DatabaseOptions } from './types';
 
@@ -39,6 +40,18 @@ function normalizeManufacturer(manufacturer?: string | null): string | null {
 }
 
 /**
+ * Where the database is when no dbPath is given: the copy shipped inside the
+ * npm package (data/ beside dist/), or, when run from the repository, the one
+ * in the repository's data/ folder.
+ */
+function defaultDbPath(): string {
+  const packaged = path.join(__dirname, '../data/dtc_codes.db');
+  return fs.existsSync(packaged)
+    ? packaged
+    : path.join(__dirname, '../../data/dtc_codes.db');
+}
+
+/**
  * DTC Database - OBD-II Diagnostic Trouble Code Database
  *
  * Provides access to 18,805 diagnostic code definitions including:
@@ -68,13 +81,13 @@ export class DTCDatabase {
    * Create a new DTC Database instance
    *
    * @param options - Configuration options
-   * @param options.dbPath - Path to SQLite database (defaults to ../data/dtc_codes.db)
+   * @param options.dbPath - Path to SQLite database (defaults to the copy shipped with the package)
    * @param options.cacheSize - Maximum cache entries (default: 100)
    * @param options.readOnly - Open database in read-only mode (default: true)
    */
   constructor(options: DatabaseOptions = {}) {
     const {
-      dbPath = path.join(__dirname, '../../data/dtc_codes.db'),
+      dbPath = defaultDbPath(),
       cacheSize = 100,
       readOnly = true
     } = options;
