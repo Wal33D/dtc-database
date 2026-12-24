@@ -35,6 +35,13 @@ def test_dtc_database():
     assert db.get_description("P3400") == "Cylinder Deactivation System Bank 1", \
         f"P3400 should be the cylinder deactivation code, got {db.get_description('P3400')!r}"
 
+    # Manufacturer-controlled ranges are never reported as generic.
+    for code in ["P1259", "P1456", "P1101", "B1317", "C1100", "U1000"]:
+        dtc = db.get_dtc(code)
+        assert dtc is None or not dtc.is_generic, f"{code} should not be reported as generic"
+    assert "VTEC" in db.get_description("P1259", "HONDA"), "HONDA P1259 should be the VTEC fault"
+    assert db.get_dtc("P1259", "KIA") is None, "P1259 has no definition that applies to every make"
+
     # Each make answers with its own manufacturer's definitions.
     assert db.get_description("P1105", "CHRYSLER") == db.get_description("P1105", "DODGE"), \
         "CHRYSLER P1105 should be the Chrysler-family definition"

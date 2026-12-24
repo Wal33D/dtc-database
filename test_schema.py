@@ -132,6 +132,67 @@ def test_descriptions():
     return True
 
 
+def build_from_lines(files):
+    """Run the builder on made-up source files; return the error text, or None if it built"""
+    with tempfile.TemporaryDirectory() as tmp:
+        source_dir = os.path.join(tmp, 'source-data')
+        os.mkdir(source_dir)
+        for name, lines in files.items():
+            with open(os.path.join(source_dir, name), 'w', encoding='utf-8') as f:
+                f.write('\n'.join(lines) + '\n')
+        db_path = os.path.join(tmp, 'dtc_codes.db')
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                build_database.build_database(db_path=db_path, source_dir=source_dir)
+        except build_database.BuildError as error:
+            if os.path.exists(db_path):
+                return "a database was written despite the error"
+            return str(error)
+        return None
+
+
+def test_generic_ranges():
+    """Only codes SAE defines for every make are generic"""
+    print("\n=== Testing Generic Code Ranges ===\n")
+    print("Test 10: Checking no manufacturer-controlled code is generic...")
+
+    conn = sqlite3.connect(DB_PATH)
+    rows = conn.execute(
+        "SELECT code, manufacturer, is_generic FROM dtc_definitions ORDER BY code, manufacturer").fetchall()
+    conn.close()
+
+    wrong_range = [code for code, manufacturer, is_generic in rows
+                   if (manufacturer == 'GENERIC' or is_generic) and build_database.is_manufacturer_range(code)]
+    if wrong_range:
+        print(f"  ✗ FAIL: {len(wrong_range)} generic rows are in manufacturer-controlled ranges "
+              f"(P1, P30-P33, B1, B2, C1, C2, U1, U2), e.g. {wrong_range[:5]}")
+        return False
+    print("  ✓ PASS: Generic rows are only P0, P2, P34-P3F, B0, B3, C0, C3, U0, U3")
+
+    mismatched = [(code, manufacturer) for code, manufacturer, is_generic in rows
+                  if bool(is_generic) != (manufacturer == 'GENERIC')]
+    if mismatched:
+        print(f"  ✗ FAIL: is_generic disagrees with the manufacturer on {len(mismatched)} rows, "
+              f"e.g. {mismatched[:5]}")
+        return False
+    print("  ✓ PASS: is_generic is set on GENERIC rows and only on them")
+
+    print("\nTest 11: Checking the builder refuses a manufacturer-controlled code in a generic file...")
+    for code in ['P1259', 'P3000', 'B1317', 'B2000', 'C1100', 'C2000', 'U1000', 'U2000']:
+        error = build_from_lines({'p_codes.txt': ['P0300 - Random/Multiple Cylinder Misfire Detected',
+                                                  f'{code} - Some Make Definition']})
+        if error is None or code not in error:
+            print(f"  ✗ FAIL: build_database.py accepted {code} as generic ({error})")
+            return False
+    for code in ['P0300', 'P2A00', 'P3400', 'B0001', 'B3000', 'C0035', 'C3000', 'U0100', 'U3000']:
+        error = build_from_lines({'p_codes.txt': [f'{code} - Some Generic Definition']})
+        if error is not None:
+            print(f"  ✗ FAIL: build_database.py refused generic {code}: {error}")
+            return False
+    print("  ✓ PASS: The build fails on P1, P30-P33, B1, B2, C1, C2, U1, U2 in a generic file")
+    return True
+
+
 def test_database_schema():
     """Test that the database schema matches expectations"""
     print("=== Testing Database Schema ===\n")
@@ -286,6 +347,7 @@ if __name__ == '__main__':
         test_shipped_copies,
         test_brand_families,
         test_descriptions,
+        test_generic_ranges,
     ))
     if success:
         print("\n=== All Tests Passed! ===")

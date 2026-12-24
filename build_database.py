@@ -9,6 +9,7 @@ Author: Wal33D
 import shutil
 import sqlite3
 import os
+import sys
 from pathlib import Path
 from collections import defaultdict
 from typing import Dict, Set, Any
@@ -24,15 +25,50 @@ SHIPPED_COPIES = [
 ]
 
 
-def build_database(db_path=DB_PATH, source_dir=SOURCE_DIR):
-    """Build database preserving manufacturer context"""
+GENERIC_FILES = ['p_codes', 'b_codes', 'c_codes', 'u_codes']
 
-    # Remove old database
-    db_path = str(db_path)
+
+class BuildError(Exception):
+    """The source files hold lines the database must not be built from"""
+
+
+def is_manufacturer_range(code):
+    """True for codes SAE J2012 leaves to each manufacturer to define.
+
+    P1xxx, P3000-P33FF, B1xxx, B2xxx, C1xxx, C2xxx, U1xxx and U2xxx mean
+    different things on different makes, so they can never be generic.
+    """
+    if code[0] == 'P':
+        return code[1] == '1' or (code[1] == '3' and code[2] in '0123')
+    return code[1] in '12'
+
+
+def build_database(db_path=DB_PATH, source_dir=SOURCE_DIR):
+    """Build database preserving manufacturer context
+
+    Raises BuildError, and leaves any existing database untouched, when a
+    source file holds a line that must be fixed by hand first.
+    """
+
+    # Build next to the target and move it into place only when it is complete
+    final_path = str(db_path)
+    db_path = final_path + '.tmp'
     if os.path.exists(db_path):
         os.remove(db_path)
 
     conn = sqlite3.connect(db_path)
+    try:
+        _fill_database(conn, source_dir)
+    except BaseException:
+        conn.close()
+        os.remove(db_path)
+        raise
+    conn.close()
+    os.replace(db_path, final_path)
+    print(f"\nDatabase saved as: {final_path}")
+
+
+def _fill_database(conn, source_dir):
     cursor = conn.cursor()
 
     # Create improved schema
@@ -79,6 +115,7 @@ def build_database(db_path=DB_PATH, source_dir=SOURCE_DIR):
 
     source_dir = Path(source_dir)
     total_entries = 0
+    errors = []
     manufacturer_stats: Dict[str, Dict[str, Any]] = defaultdict(lambda: {'total': 0, 'unique': set(), 'P': 0, 'B': 0, 'C': 0, 'U': 0})
 
     # Process each file
@@ -86,7 +123,7 @@ def build_database(db_path=DB_PATH, source_dir=SOURCE_DIR):
         file_name = file_path.stem
 
         # Determine manufacturer
-        if file_name in ['p_codes', 'b_codes', 'c_codes', 'u_codes']:
+        if file_name in GENERIC_FILES:
             manufacturer = 'GENERIC'
             is_generic = True
         else:
@@ -110,6 +147,12 @@ def build_database(db_path=DB_PATH, source_dir=SOURCE_DIR):
                             # Extract code type (P, B, C, or U)
                             code_type = code[0]
 
+                            if is_generic and is_manufacturer_range(code):
+                                errors.append(
+                                    f"{file_path.name} line {line_num}: {code} is in a "
+                                    f"manufacturer-controlled range and cannot be generic")
+                                continue
+
                             # Insert definition
                             try:
                                 cursor.execute('''
@@ -128,6 +171,9 @@ def build_database(db_path=DB_PATH, source_dir=SOURCE_DIR):
                             except sqlite3.IntegrityError:
                                 # Duplicate within same manufacturer file
                                 print(f"  Warning: Duplicate {code} in {file_name} line {line_num}")
+
+    if errors:
+        raise BuildError('\n'.join(errors))
 
     # Insert statistics
     for mfr, stats in manufacturer_stats.items():
@@ -181,9 +227,6 @@ def build_database(db_path=DB_PATH, source_dir=SOURCE_DIR):
     print(f"Generic codes: {generic_codes}")
     print(f"Manufacturer variations: {total_entries - generic_codes}")
 
-    conn.close()
-    print(f"\nDatabase saved as: {db_path}")
-
 
 def copy_to_shipped_locations(db_path=DB_PATH, copies=SHIPPED_COPIES):
     """Copy the freshly built database over every other shipped copy"""
@@ -193,5 +236,9 @@ def copy_to_shipped_locations(db_path=DB_PATH, copies=SHIPPED_COPIES):
 
 
 if __name__ == '__main__':
-    build_database()
+    try:
+        build_database()
+    except BuildError as error:
+        print(f"\nBuild failed, database not written:\n{error}", file=sys.stderr)
+        sys.exit(1)
     copy_to_shipped_locations()

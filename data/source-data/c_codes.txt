@@ -476,23 +476,3 @@ C066C - Right Rear Wheel Speed Sensor B Incorrect Component Installed
 C066D - Service/Park Brake Chamber Pressure Sensor
 C066E - Service/Park Brake Chamber Pressure Too High
 C066F - Service/Park Brake Chamber Pressure Too Low
-C1000 - Manufacturer Controlled DTC
-C1095 - ABS Hydraulic Pump Motor Circuit Failure
-C1096 - ABS Hydraulic Pump Motor Circuit Open
-C1097 - ABS Hydraulic Pump Motor Circuit Short To Ground
-C1098 - ABS Hydraulic Pump Motor Circuit Short To Battery
-C1100 - ABS Pump Switch Circuit Failure - Generic
-C1198 - ABS Inlet Valve Coil LF Circuit Failure
-C1199 - ABS Inlet Valve Coil LF Circuit Open
-C1200 - ABS Inlet Valve Coil LF Circuit Short To Battery
-C1201 - ABS Inlet Valve Coil LF Circuit Short To Ground
-C1223 - Lamp Brake Warning Output Circuit Failure
-C1224 - Lamp Brake Warning Output Circuit Open
-C1225 - Lamp Brake Warning Output Circuit Short To Battery
-C1226 - Lamp Brake Warning Output Circuit Short To Ground
-C1238 - ABS Hydraulic Pressure Differential Switch Input Circuit Failure
-C1239 - ABS Hydraulic Pressure Differential Switch Input Open Circuit
-C1240 - ABS Hydraulic Pressure Differential Switch Input Short Circuit To Battery
-C1241 - ABS Hydraulic Pressure Differential Switch Input Short Circuit To Ground
-C1500 - Transfer Case Contact Plate "B" Encoder Circuit Failure
-C2000 - Manufacturer Controlled DTC
