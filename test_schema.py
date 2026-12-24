@@ -53,6 +53,69 @@ REVIEWED_GENERIC_OVERRIDES = {
     ('DODGE', 'P0601'),   # Internal PCM Controller Failure
 }
 
+# Every place that quotes a count from the database: (pattern, which count).
+# The pattern's one group is the number as written there.
+ANDROID_WRAPPER = 'android/dtc-database-android/src/main/java/com/dtcdatabase/DTCDatabase.java'
+QUOTED_COUNTS = {
+    'README.md': [
+        (r'\| Total code definitions \(rows\) \| ([\d,]+) \|', 'total'),
+        (r'\| Unique DTC codes \| ([\d,]+) \|', 'unique'),
+        (r'\| Generic OBD-II definitions \| ([\d,]+) \|', 'generic'),
+        (r'\| Manufacturer-specific definitions \| ([\d,]+) \|', 'specific'),
+        (r'\| Manufacturers \(excluding `GENERIC`\) \| ([\d,]+) \|', 'makes'),
+        (r'\| Powertrain \(`P`\) \| ([\d,]+) \|', 'P'),
+        (r'\| Body \(`B`\) \| ([\d,]+) \|', 'B'),
+        (r'\| Chassis \(`C`\) \| ([\d,]+) \|', 'C'),
+        (r'\| Network \(`U`\) \| ([\d,]+) \|', 'U'),
+        (r'# (\d+) source text files', 'source_files'),
+    ],
+    'typescript/README.md': [
+        (r'- Total definitions: `([\d,]+)`', 'total'),
+        (r'- Generic definitions: `([\d,]+)`', 'generic'),
+        (r'- Manufacturer-specific definitions: `([\d,]+)`', 'specific'),
+        (r'- Manufacturers \(excluding `GENERIC`\): `([\d,]+)`', 'makes'),
+        (r'\btotalCodes: (\d+)', 'total'),
+        (r'\bgenericCodes: (\d+)', 'generic'),
+        (r'\bmanufacturerCodes: (\d+)', 'specific'),
+        (r'\bpCodes: (\d+)', 'P'),
+        (r'\bbCodes: (\d+)', 'B'),
+        (r'\bcCodes: (\d+)', 'C'),
+        (r'\buCodes: (\d+)', 'U'),
+        (r'\bFORD: (\d+)', 'FORD'),
+        (r'\bBMW: (\d+)', 'BMW'),
+    ],
+    'typescript/package.json': [
+        (r'database with ([\d,]+) definitions', 'total'),
+    ],
+    'typescript/src/DTCDatabase.ts': [
+        (r'access to ([\d,]+) diagnostic code definitions', 'total'),
+        (r'- ([\d,]+) generic SAE J2012 codes', 'generic'),
+        (r'- ([\d,]+) manufacturer-specific definitions', 'specific'),
+        (r'- ([\d,]+) manufacturer brands', 'makes'),
+    ],
+    'typescript/src/index.ts': [
+        (r'([\d,]+) code definitions from SAE J2012', 'total'),
+    ],
+    ANDROID_WRAPPER: [
+        (r'access to ([\d,]+) OBD-II diagnostic code definitions', 'total'),
+        (r'- ([\d,]+) generic OBD-II codes', 'generic'),
+        (r'- ([\d,]+) manufacturer-specific definitions across', 'specific'),
+        (r'definitions across ([\d,]+) manufacturers', 'makes'),
+    ],
+    # Only the newest entry: older entries give the counts of their own date.
+    'docs/RELEASE_NOTES.md': [
+        (r'total definitions: `([\d,]+)` \(was', 'total'),
+        (r'unique codes: `([\d,]+)` \(was', 'unique'),
+        (r'generic: `([\d,]+)` \(was', 'generic'),
+        (r'manufacturer-specific definitions: `([\d,]+)` \(was', 'specific'),
+        (r'manufacturers excluding `GENERIC`: `([\d,]+)` \(was', 'makes'),
+        (r'Powertrain `([\d,]+)`', 'P'),
+        (r'Body `([\d,]+)`', 'B'),
+        (r'Chassis `([\d,]+)`', 'C'),
+        (r'Network `([\d,]+)`', 'U'),
+    ],
+}
+
 
 def read_rows(db_path):
     """All definition and statistics rows of a database file, in a fixed order"""
@@ -326,6 +389,101 @@ def test_duplicates():
     return True
 
 
+def test_single_builder():
+    """build_database.py is the only code that builds the database"""
+    print("\n=== Testing There Is One Builder ===\n")
+    print("Test 16: Checking the Python wrapper cannot build or change the database...")
+
+    from python.dtc_database import DTCDatabase
+
+    # The wrapper once had its own builder, which took duplicates and
+    # unreadable lines without a word and made no indexes.
+    for name in ('create_database', '_load_from_source_files'):
+        if hasattr(DTCDatabase, name):
+            print(f"  ✗ FAIL: DTCDatabase.{name}() is a second builder. build_database.py is the only one")
+            return False
+
+    with open(os.path.join('python', 'dtc_database.py'), encoding='utf-8') as wrapper:
+        source = wrapper.read().upper()
+    for statement in ('INSERT', 'CREATE TABLE', 'UPDATE ', 'DELETE FROM', 'DROP '):
+        if statement in source:
+            print(f"  ✗ FAIL: python/dtc_database.py holds a {statement.strip()} statement. The wrapper only reads")
+            return False
+    print("  ✓ PASS: The Python wrapper only reads the database")
+    return True
+
+
+def database_counts():
+    """The counts the docs quote, read from the database (locale 'en')"""
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT COUNT(*), COUNT(DISTINCT code), SUM(is_generic), SUM(NOT is_generic)
+        FROM dtc_definitions WHERE locale = 'en'
+    """)
+    total, unique, generic, specific = cursor.fetchone()
+    counts = {'total': total, 'unique': unique, 'generic': generic, 'specific': specific}
+    cursor.execute("""
+        SELECT COUNT(DISTINCT manufacturer) FROM dtc_definitions
+        WHERE locale = 'en' AND manufacturer != 'GENERIC'
+    """)
+    counts['makes'] = cursor.fetchone()[0]
+    cursor.execute("SELECT type, COUNT(*) FROM dtc_definitions WHERE locale = 'en' GROUP BY type")
+    counts.update(dict(cursor.fetchall()))
+    cursor.execute("""
+        SELECT manufacturer, COUNT(*) FROM dtc_definitions
+        WHERE locale = 'en' AND manufacturer != 'GENERIC' GROUP BY manufacturer
+    """)
+    counts.update(dict(cursor.fetchall()))
+    conn.close()
+    counts['source_files'] = len([name for name in os.listdir(str(build_database.SOURCE_DIR))
+                                  if name.endswith('.txt')])
+    return counts
+
+
+def stale_counts(text, patterns, counts):
+    """What is wrong with the counts quoted in text, one line per problem"""
+    problems = []
+    for pattern, key in patterns:
+        quoted = re.findall(pattern, text)
+        if not quoted:
+            problems.append(f"no longer holds the text /{pattern}/ (update QUOTED_COUNTS)")
+        for number in quoted:
+            if int(number.replace(',', '')) != counts.get(key, 0):
+                problems.append(f"says {number} for '{key}', the database has {counts.get(key, 0):,}")
+    return problems
+
+
+def test_quoted_counts():
+    """The counts quoted in docs and source comments are the database's"""
+    print("\n=== Testing Quoted Counts ===\n")
+    print("Test 17: Checking the counts quoted in docs and comments match the database...")
+
+    counts = database_counts()
+
+    # The check itself: an old figure is caught, the right one passes
+    sample = [(r'Total: ([\d,]+)', 'total')]
+    if stale_counts(f"Total: {counts['total']:,}", sample, counts) or \
+            not stale_counts(f"Total: {counts['total'] + 151:,}", sample, counts):
+        print("  ✗ FAIL: the check does not tell a stale count from a current one")
+        return False
+
+    problems = []
+    quoted = 0
+    for path, patterns in QUOTED_COUNTS.items():
+        with open(path, encoding='utf-8') as doc:
+            text = doc.read()
+        problems += [f"{path} {problem}" for problem in stale_counts(text, patterns, counts)]
+        quoted += len(patterns)
+    if problems:
+        for problem in problems:
+            print(f"  ✗ FAIL: {problem}")
+        return False
+    print(f"  ✓ PASS: {quoted} quoted counts in {len(QUOTED_COUNTS)} files match the database "
+          f"({counts['total']:,} rows, {counts['makes']} makes)")
+    return True
+
+
 def test_database_schema():
     """Test that the database schema matches expectations"""
     print("=== Testing Database Schema ===\n")
@@ -483,6 +641,8 @@ if __name__ == '__main__':
         test_generic_ranges,
         test_generic_overrides,
         test_duplicates,
+        test_single_builder,
+        test_quoted_counts,
     ))
     if success:
         print("\n=== All Tests Passed! ===")
