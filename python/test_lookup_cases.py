@@ -78,6 +78,13 @@ def _check_manufacturer_codes(db, conn, case):
     assert all(dtc.manufacturer == row for dtc in got), f"{label}: rows of another make came back"
 
 
+def _check_batch(db, conn, case):
+    label = f"{case['name']}: batch_lookup({case['codes']!r})"
+    want = {code: _stored_description(conn, code, row) for code, row in case["rows"].items()}
+    got = db.batch_lookup(case["codes"])
+    assert got == want, f"{label} should be {want!r}, got {got!r}"
+
+
 def run_lookup_cases(db_path=DB_PATH, cases_path=CASES_PATH):
     """Check every case; raises AssertionError on the first that fails."""
     with open(cases_path, encoding="utf-8") as handle:
@@ -92,11 +99,13 @@ def run_lookup_cases(db_path=DB_PATH, cases_path=CASES_PATH):
                 _check_lookup(db, conn, case)
         for case in cases["manufacturer_codes"]:
             _check_manufacturer_codes(db, conn, case)
+        for case in cases["batch"]:
+            _check_batch(db, conn, case)
     finally:
         db.close()
         conn.close()
 
-    return len(cases["lookup"]) + len(cases["manufacturer_codes"])
+    return len(cases["lookup"]) + len(cases["manufacturer_codes"]) + len(cases["batch"])
 
 
 if __name__ == "__main__":

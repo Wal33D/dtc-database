@@ -95,47 +95,58 @@ export class DTCDatabase {
     }
   }
 
+  /** Turn a database row into the DTC shape callers get. */
+  private toDTC(row: DTCRow): DTC {
+    return {
+      code: row.code,
+      description: row.description,
+      type: row.type as DTCType,
+      manufacturer: row.manufacturer === 'GENERIC' ? null : row.manufacturer,
+      isGeneric: row.manufacturer === 'GENERIC'
+    };
+  }
+
   /**
    * Get a DTC by code
    *
    * @param code - The diagnostic code (e.g., "P0420")
-   * @param manufacturer - Optional manufacturer name for specific lookups.
-   *   Case does not matter, and the usual make names are accepted
-   *   ("CHEVROLET", "MERCEDES-BENZ", "VW").
+   * @param manufacturer - Optional manufacturer name. With one, the lookup
+   *   tries that manufacturer's definition first and falls back to the
+   *   standard (generic) one. Case does not matter, and the usual make names
+   *   are accepted ("CHEVROLET", "MERCEDES-BENZ", "VW").
    * @returns DTC object or null if not found
    */
   getDTC(code: string, manufacturer?: string | null): DTC | null {
     const normalizedCode = code.toUpperCase().trim();
     const normalizedManufacturer = normalizeManufacturer(manufacturer);
 
-    const stmt = normalizedManufacturer
-      ? this.db.prepare(`
-          SELECT code, description, type, manufacturer
-          FROM dtc_definitions
-          WHERE code = ? AND manufacturer = ? AND locale = 'en'
-          LIMIT 1
-        `)
-      : this.db.prepare(`
-          SELECT code, description, type, manufacturer
-          FROM dtc_definitions
-          WHERE code = ? AND locale = 'en'
-          ORDER BY is_generic DESC
-          LIMIT 1
-        `);
+    if (normalizedManufacturer) {
+      const byManufacturer = this.db.prepare(`
+        SELECT code, description, type, manufacturer
+        FROM dtc_definitions
+        WHERE code = ? AND manufacturer = ? AND locale = 'en'
+        LIMIT 1
+      `).get(normalizedCode, normalizedManufacturer) as DTCRow | undefined;
+      if (byManufacturer) return this.toDTC(byManufacturer);
 
-    const result = normalizedManufacturer
-      ? stmt.get(normalizedCode, normalizedManufacturer) as DTCRow | undefined
-      : stmt.get(normalizedCode) as DTCRow | undefined;
+      const generic = this.db.prepare(`
+        SELECT code, description, type, manufacturer
+        FROM dtc_definitions
+        WHERE code = ? AND manufacturer = 'GENERIC' AND locale = 'en'
+        LIMIT 1
+      `).get(normalizedCode) as DTCRow | undefined;
+      return generic ? this.toDTC(generic) : null;
+    }
 
-    if (!result) return null;
+    const result = this.db.prepare(`
+      SELECT code, description, type, manufacturer
+      FROM dtc_definitions
+      WHERE code = ? AND locale = 'en'
+      ORDER BY is_generic DESC
+      LIMIT 1
+    `).get(normalizedCode) as DTCRow | undefined;
 
-    return {
-      code: result.code,
-      description: result.description,
-      type: result.type as DTCType,
-      manufacturer: result.manufacturer === 'GENERIC' ? null : result.manufacturer,
-      isGeneric: result.manufacturer === 'GENERIC'
-    };
+    return result ? this.toDTC(result) : null;
   }
 
   /**
@@ -202,15 +213,16 @@ export class DTCDatabase {
    * Batch lookup of multiple codes
    *
    * @param codes - Array of diagnostic codes
-   * @returns Map of code to description
+   * @returns Map of code (trimmed, upper case) to description
    */
   batchLookup(codes: string[]): Map<string, string> {
     const results = new Map<string, string>();
 
     for (const code of codes) {
-      const description = this.getDescription(code);
+      const normalizedCode = code.toUpperCase().trim();
+      const description = this.getDescription(normalizedCode);
       if (description) {
-        results.set(code.toUpperCase(), description);
+        results.set(normalizedCode, description);
       }
     }
 

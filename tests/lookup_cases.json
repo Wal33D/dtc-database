@@ -11,7 +11,11 @@
     "An optional 'description' pins the exact text as well.",
     "",
     "manufacturer_codes: the list for 'make' must be exactly the codes stored",
-    "under the key 'row' (null: an empty list)."
+    "under the key 'row' (null: an empty list).",
+    "",
+    "batch: batch_lookup / getDescriptions / batchLookup with 'codes' must",
+    "return exactly the keys in 'rows', each with the description of the row",
+    "named there."
   ],
   "lookup": [
     {"name": "make key as stored", "code": "P1690", "make": "CHEVY", "row": "CHEVY"},
@@ -21,7 +25,30 @@
     {"name": "MERCEDES BENZ with a space", "code": "P1105", "make": "MERCEDES BENZ", "row": "MERCEDES"},
     {"name": "short key MERCEDES still works", "code": "P1105", "make": "MERCEDES", "row": "MERCEDES"},
     {"name": "short name VW", "code": "P1101", "make": "VW", "row": "VOLKSWAGEN"},
-    {"name": "full name VOLKSWAGEN still works", "code": "P1101", "make": "VOLKSWAGEN", "row": "VOLKSWAGEN"}
+    {"name": "full name VOLKSWAGEN still works", "code": "P1101", "make": "VOLKSWAGEN", "row": "VOLKSWAGEN"},
+
+    {"name": "lower-case make", "code": "P1690", "make": "ford", "row": "FORD"},
+    {"name": "make with spaces around it", "code": "P1690", "make": "  Ford ", "row": "FORD"},
+    {"name": "lower-case code and make name", "code": "p1690", "make": "chevrolet", "row": "CHEVY"},
+    {"name": "lower-case code with spaces around it", "code": " p0420 ", "make": null, "row": "GENERIC"},
+    {"name": "lower-case code with spaces, with a make", "code": " p1690 ", "make": "FORD", "row": "FORD"},
+
+    {"name": "standard code, no make", "code": "P0300", "make": null, "row": "GENERIC",
+     "description": "Random/Multiple Cylinder Misfire Detected"},
+    {"name": "standard code with a make falls back to the standard row", "code": "P0171", "make": "FORD", "row": "GENERIC"},
+    {"name": "standard code with a lower-case make", "code": "P0300", "make": "ford", "row": "GENERIC",
+     "description": "Random/Multiple Cylinder Misfire Detected"},
+    {"name": "standard code with a make name", "code": "P0420", "make": "MERCEDES-BENZ", "row": "GENERIC"},
+    {"name": "a make's own row for a standard code wins", "code": "P0171", "make": "BUICK", "row": "BUICK"},
+    {"name": "unknown make falls back to the standard row", "code": "P0420", "make": "NOSUCHMAKE", "row": "GENERIC"},
+    {"name": "unknown make, code with no standard row", "code": "P1690", "make": "NOSUCHMAKE", "row": null},
+    {"name": "empty make counts as no make", "code": "P0420", "make": "", "row": "GENERIC"},
+    {"name": "blank make counts as no make", "code": "P0420", "make": "   ", "row": "GENERIC"},
+
+    {"name": "unknown code", "code": "X9999", "make": null, "row": null},
+    {"name": "unknown code with a make", "code": "X9999", "make": "FORD", "row": null},
+    {"name": "empty code", "code": "", "make": null, "row": null},
+    {"name": "empty code with a make", "code": "", "make": "FORD", "row": null}
   ],
   "manufacturer_codes": [
     {"make": "CHEVY", "row": "CHEVY"},
@@ -29,6 +56,17 @@
     {"make": "MERCEDES-BENZ", "row": "MERCEDES"},
     {"make": "MERCEDES BENZ", "row": "MERCEDES"},
     {"make": "VW", "row": "VOLKSWAGEN"},
-    {"make": "FORD", "row": "FORD"}
+    {"make": "FORD", "row": "FORD"},
+    {"make": "ford", "row": "FORD"},
+    {"make": "  Ford ", "row": "FORD"},
+    {"make": "NOSUCHMAKE", "row": null},
+    {"make": "", "row": null}
+  ],
+  "batch": [
+    {"name": "keys are trimmed and upper-cased, unknown codes are left out",
+     "codes": [" p0420 ", "P0300", "x9999", "p0171", ""],
+     "rows": {"P0420": "GENERIC", "P0300": "GENERIC", "P0171": "GENERIC"}},
+    {"name": "nothing known", "codes": ["X9999"], "rows": {}},
+    {"name": "no codes", "codes": [], "rows": {}}
   ]
 }

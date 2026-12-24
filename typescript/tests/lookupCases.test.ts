@@ -21,9 +21,16 @@ interface ManufacturerCodesCase {
   row: string | null;
 }
 
+interface BatchCase {
+  name: string;
+  codes: string[];
+  rows: Record<string, string>;
+}
+
 interface CaseTable {
   lookup: LookupCase[];
   manufacturer_codes: ManufacturerCodesCase[];
+  batch: BatchCase[];
 }
 
 const dbPath = path.join(__dirname, '../../data/dtc_codes.db');
@@ -108,5 +115,15 @@ describe('shared lookup cases (tests/lookup_cases.json)', () => {
         expect(got.every(d => d.manufacturer === c.row)).toBe(true);
       }
     );
+  });
+
+  describe('batch', () => {
+    it.each(cases.batch.map(c => [c.name, c] as [string, BatchCase]))('%s', (_name, c) => {
+      const want: Record<string, string> = {};
+      for (const [code, row] of Object.entries(c.rows)) {
+        want[code] = storedDescription(code, row);
+      }
+      expect(Object.fromEntries(db.batchLookup(c.codes))).toEqual(want);
+    });
   });
 });

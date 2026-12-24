@@ -22,6 +22,11 @@ The three wrappers give the same answer for the same input. One table of cases,
 `tests/lookup_cases.json`, is run against all of them (`python3 test.py`,
 `java/run-tests.sh`, `npm test` in `typescript/`).
 
+- **Codes.** Case and surrounding spaces do not matter: `" p0420 "` is `P0420`.
+  Results and batch keys carry the code in upper case.
+- **With a manufacturer.** That manufacturer's definition is returned when it
+  has one for the code; otherwise the standard (`GENERIC`) definition. A
+  manufacturer the database does not know behaves the same way.
 - **Manufacturer names.** Case and surrounding spaces do not matter. The make
   names a VIN decoder returns are accepted next to the keys the database
   stores: `CHEVROLET` (stored as `CHEVY`), `MERCEDES-BENZ` or `MERCEDES BENZ`

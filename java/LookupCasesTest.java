@@ -9,8 +9,10 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -50,6 +52,7 @@ public final class LookupCasesTest {
             test.lookupCases();
             test.lookupCases();
             test.manufacturerCodesCases();
+            test.batchCases();
 
             if (!test.failures.isEmpty()) {
                 for (String failure : test.failures) {
@@ -95,6 +98,20 @@ public final class LookupCasesTest {
             }
         }
         return rows;
+    }
+
+    /** The keys and values of a JSON array or object, in order. */
+    private List<String[]> entries(String json) throws SQLException {
+        List<String[]> entries = new ArrayList<>();
+        try (PreparedStatement statement = raw.prepareStatement("SELECT key, value FROM json_each(?)")) {
+            statement.setString(1, json);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    entries.add(new String[]{resultSet.getString(1), resultSet.getString(2)});
+                }
+            }
+        }
+        return entries;
     }
 
     private String storedDescription(String code, String row) throws SQLException {
@@ -150,6 +167,27 @@ public final class LookupCasesTest {
             if (pinned != null) {
                 check(want.equals(pinned), label + ": the database says " + quote(want) + ", the case table " + quote(pinned));
             }
+        }
+    }
+
+    private void batchCases() throws SQLException {
+        for (String[] c : section("batch", "name", "codes", "rows")) {
+            List<String> codes = new ArrayList<>();
+            for (String[] entry : entries(c[1])) {
+                codes.add(entry[1]);
+            }
+            String label = c[0] + ": getDescriptions(" + codes + ")";
+
+            Map<String, String> want = new LinkedHashMap<>();
+            for (String[] entry : entries(c[2])) {
+                String stored = storedDescription(entry[0], entry[1]);
+                check(stored != null, label + ": the case table names row " + entry[1] + " for " + entry[0]
+                    + ", which is not in the database");
+                want.put(entry[0], stored);
+            }
+
+            Map<String, String> got = db.getDescriptions(codes);
+            check(want.equals(got), label + " should be " + want + ", got " + got);
         }
     }
 

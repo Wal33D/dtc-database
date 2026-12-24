@@ -70,6 +70,9 @@ Defaults:
 - `clearCache()`
 - `close()`
 
+With a manufacturer, `getDTC` and `getDescription` return that manufacturer's
+definition when it has one for the code, otherwise the standard (generic) one.
+
 Manufacturer names: case and surrounding spaces do not matter, and the make
 names a VIN decoder returns are accepted next to the keys the database stores
 (`CHEVROLET` for `CHEVY`, `MERCEDES-BENZ` for `MERCEDES`, `VW` for
