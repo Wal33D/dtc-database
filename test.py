@@ -48,6 +48,13 @@ def test_dtc_database():
             f"AUDI {code} should be the generic definition, got {db.get_description(code, 'AUDI')!r}"
     assert db.get_description("P0300") == "Random/Multiple Cylinder Misfire Detected"
 
+    # Codes that were listed twice with two meanings keep the right one.
+    assert "Stuck Open" in db.get_description("P1518", "FORD"), "FORD P1518 is the stuck-open code"
+    for make in ["FORD", "LINCOLN", "MERCURY"]:
+        assert "Stuck Closed" in db.get_description("P1519", make), \
+            f"{make} P1519 should say Stuck Closed, got {db.get_description('P1519', make)!r}"
+    assert "Lockup Solenoid" in db.get_description("P1753", "HONDA"), "HONDA P1753 is the lockup solenoid code"
+
     # Each make answers with its own manufacturer's definitions.
     assert db.get_description("P1105", "CHRYSLER") == db.get_description("P1105", "DODGE"), \
         "CHRYSLER P1105 should be the Chrysler-family definition"

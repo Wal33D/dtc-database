@@ -30,5 +30,4 @@ P1750 - Solenoid Assembly
 P1791 - PCM ECT Level Signal To TCM Circuit Fault
 P1899 - P/N Position Transaxle Range Switch Circuit Fault
 P1751 - A/T Control Relay
-P1791 - Engine Coolant Temperature Level Input Circuit
 P1795 - Throttle Position Input Circuit To TCM

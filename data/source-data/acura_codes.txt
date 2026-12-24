@@ -84,7 +84,6 @@ P1753 - TCM A/T Lockup Solenoid Valve A Fault
 P1758 - TCM A/T Lockup Solenoid Valve B Fault
 P1790 - TCM A/T TP Sensor Circuit Fault
 P1791 - TCM A/T Vehicle Speed Sensor Circuit Fault
-P1753 - TCM A/T ECT Sensor Circuit Fault
 P1709 - Automatic Transmission System Malfunction
 P1738 - Automatic Transmission System Malfunction
 P1739 - Automatic Transmission System Malfunction

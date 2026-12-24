@@ -120,6 +120,7 @@ def _fill_database(conn, source_dir):
     source_dir = Path(source_dir)
     total_entries = 0
     errors = []
+    first_seen: Dict[Any, str] = {}
     manufacturer_stats: Dict[str, Dict[str, Any]] = defaultdict(lambda: {'total': 0, 'unique': set(), 'P': 0, 'B': 0, 'C': 0, 'U': 0})
 
     # Process each file
@@ -162,24 +163,28 @@ def _fill_database(conn, source_dir):
                         f"manufacturer-controlled range and cannot be generic")
                     continue
 
+                # One code has one definition per manufacturer. Which of two
+                # lines is right has to be decided by hand in the source file.
+                if (manufacturer, code) in first_seen:
+                    errors.append(
+                        f"{file_path.name} line {line_num}: {code} is already defined for "
+                        f"{manufacturer} at {first_seen[(manufacturer, code)]}")
+                    continue
+                first_seen[(manufacturer, code)] = f"{file_path.name} line {line_num}"
+
                 # Insert definition
-                try:
-                    cursor.execute('''
-                        INSERT INTO dtc_definitions
-                        (code, manufacturer, description, type, locale, is_generic, source_file)
-                        VALUES (?, ?, ?, ?, 'en', ?, ?)
-                    ''', (code, manufacturer, desc, code_type, is_generic, file_name))
+                cursor.execute('''
+                    INSERT INTO dtc_definitions
+                    (code, manufacturer, description, type, locale, is_generic, source_file)
+                    VALUES (?, ?, ?, ?, 'en', ?, ?)
+                ''', (code, manufacturer, desc, code_type, is_generic, file_name))
 
-                    total_entries += 1
+                total_entries += 1
 
-                    # Update stats
-                    manufacturer_stats[manufacturer]['total'] += 1
-                    manufacturer_stats[manufacturer]['unique'].add(code)
-                    manufacturer_stats[manufacturer][code[0]] += 1
-
-                except sqlite3.IntegrityError:
-                    # Duplicate within same manufacturer file
-                    print(f"  Warning: Duplicate {code} in {file_name} line {line_num}")
+                # Update stats
+                manufacturer_stats[manufacturer]['total'] += 1
+                manufacturer_stats[manufacturer]['unique'].add(code)
+                manufacturer_stats[manufacturer][code[0]] += 1
 
     if errors:
         raise BuildError('\n'.join(errors))

@@ -49,14 +49,16 @@ REVIEWED_GENERIC_OVERRIDES = {
 
 
 def read_rows(db_path):
-    """All definition rows of a database file, in a fixed order"""
+    """All definition and statistics rows of a database file, in a fixed order"""
     conn = sqlite3.connect(db_path)
     try:
-        return conn.execute("""
+        definitions = conn.execute("""
             SELECT code, manufacturer, description, type, locale, is_generic, source_file
             FROM dtc_definitions
             ORDER BY code, manufacturer, locale
         """).fetchall()
+        statistics = conn.execute("SELECT * FROM statistics ORDER BY manufacturer").fetchall()
+        return definitions + statistics
     finally:
         conn.close()
 
@@ -68,8 +70,12 @@ def test_shipped_copies():
     print("Test 6: Checking the database matches a fresh build from the source files...")
     with tempfile.TemporaryDirectory() as tmp:
         fresh_path = os.path.join(tmp, 'dtc_codes.db')
-        with contextlib.redirect_stdout(io.StringIO()):
-            build_database.build_database(db_path=fresh_path)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                build_database.build_database(db_path=fresh_path)
+        except build_database.BuildError as error:
+            print(f"  ✗ FAIL: the source files do not build:\n{error}")
+            return False
         fresh = read_rows(fresh_path)
     shipped = read_rows(DB_PATH)
     if shipped != fresh:
@@ -77,7 +83,7 @@ def test_shipped_copies():
         print(f"  ✗ FAIL: {DB_PATH} differs from a fresh build in {len(changed)} rows, "
               f"e.g. {sorted(changed)[:3]}. Run python3 build_database.py")
         return False
-    print(f"  ✓ PASS: {DB_PATH} matches the source files ({len(shipped)} rows)")
+    print(f"  ✓ PASS: {DB_PATH} matches the source files ({len(shipped)} rows with statistics)")
 
     print("\nTest 7: Checking every shipped copy is the same file...")
     with open(DB_PATH, 'rb') as f:
@@ -243,6 +249,33 @@ def test_generic_overrides():
     return True
 
 
+def test_duplicates():
+    """A code listed twice for one make stops the build"""
+    print("\n=== Testing Duplicate Codes ===\n")
+    print("Test 14: Checking the builder refuses a code defined twice for one make...")
+
+    stuck_open = 'P1519 - Intake Manifold Runner Control Stuck Open'
+    stuck_closed = 'P1519 - Intake Manifold Runner Control Fault Stuck Closed'
+    cases = {
+        'two meanings in a make file': {'ford_codes.txt': [stuck_open, stuck_closed]},
+        'the same line twice': {'ford_codes.txt': [stuck_open, stuck_open]},
+        'lower and upper case': {'ford_codes.txt': [stuck_open, stuck_closed.lower()]},
+        'two generic files': {'p_codes.txt': ['P0300 - Random/Multiple Cylinder Misfire Detected'],
+                              'u_codes.txt': ['P0300 - Misfire']},
+    }
+    for name, files in cases.items():
+        error = build_from_lines(files)
+        if error is None or 'already defined' not in error:
+            print(f"  ✗ FAIL: build_database.py accepted a duplicate ({name}): {error}")
+            return False
+    error = build_from_lines({'ford_codes.txt': [stuck_closed], 'honda_codes.txt': ['P1519 - IAC Valve Circuit Failure']})
+    if error is not None:
+        print(f"  ✗ FAIL: build_database.py refused the same code on two makes: {error}")
+        return False
+    print("  ✓ PASS: The build fails on a duplicate and allows one code on several makes")
+    return True
+
+
 def test_database_schema():
     """Test that the database schema matches expectations"""
     print("=== Testing Database Schema ===\n")
@@ -399,6 +432,7 @@ if __name__ == '__main__':
         test_descriptions,
         test_generic_ranges,
         test_generic_overrides,
+        test_duplicates,
     ))
     if success:
         print("\n=== All Tests Passed! ===")
