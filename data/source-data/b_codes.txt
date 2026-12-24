@@ -187,7 +187,6 @@ B0131 - A/V Sensor Washer Fluid C Control Circuit
 B0132 - A/V Sensor Washer Fluid D Control Circuit
 B0133 - A/V Sensor Washer Fluid E Control Circuit
 B0134 - A/V Sensor Washer Fluid F Control Circuit
-B3000 - B3000-B3999 ISO/SAE Reserved
 B3A00 - A/C Refrigerant Distribution Valve Actuator C Stuck/Open
 B3A01 - A/C Refrigerant Distribution Valve Actuator C Control Circuit/Open
 B3A02 - A/C Refrigerant Distribution Valve Actuator C Control Circuit Low

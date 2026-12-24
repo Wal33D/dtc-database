@@ -18,12 +18,12 @@ import java.util.Map;
 /**
  * DTC Database Helper for Android
  *
- * Provides access to 18,654 OBD-II diagnostic code definitions including
+ * Provides access to 18,655 OBD-II diagnostic code definitions including
  * generic SAE J2012 standard codes and manufacturer-specific definitions.
  *
  * Features:
- * - 9,342 generic OBD-II codes
- * - 9,312 manufacturer-specific definitions across 32 manufacturers
+ * - 9,341 generic OBD-II codes
+ * - 9,314 manufacturer-specific definitions across 32 manufacturers
  * - Fast lookup with built-in caching
  * - Full-text search capability
  * - Thread-safe singleton pattern

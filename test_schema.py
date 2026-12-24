@@ -246,22 +246,38 @@ def rows_from_other_families(definitions, family_of):
 
 
 def test_descriptions():
-    """Every description is text about the fault, not a stub"""
+    """Every description is text about the fault, not a stub or a range heading"""
     print("\n=== Testing Descriptions ===\n")
-    print("Test 9: Checking no description is only another code number...")
+    print("Test 9: Checking no description starts with a code number...")
 
-    code_only = re.compile(r'[PBCU][0-9A-F]{4}', re.IGNORECASE)
     conn = sqlite3.connect(DB_PATH)
     stubs = [(code, manufacturer, description)
              for code, manufacturer, description in conn.execute(
                  "SELECT code, manufacturer, description FROM dtc_definitions ORDER BY code, manufacturer")
-             if code_only.fullmatch(description.strip())]
+             if build_database.CODE_AT_START.match(description.strip())]
     conn.close()
     if stubs:
         for code, manufacturer, description in stubs:
             print(f"  ✗ FAIL: {manufacturer} {code} is described as '{description}'")
         return False
-    print("  ✓ PASS: No description is a bare code number")
+    print("  ✓ PASS: No description is a code number or a range of them")
+
+    print("\nTest 9b: Checking the builder refuses a range heading read as a code...")
+    # Lines the source lists once held: the first two put "P1684" and "P34C8"
+    # in place of the real P1682 and P3400, the third described B3000 as a range.
+    for heading in ['P1682 - P1684', 'P3400 - P34C8', 'B3000 - B3000-B3999 ISO/SAE Reserved',
+                    'P3400 - p34c8', 'B3000 - B3000 to B3999']:
+        error = build_from_lines({'p_codes.txt': ['P0300 - Random/Multiple Cylinder Misfire Detected', heading]})
+        if error is None or 'line 2' not in error or 'starts with a code number' not in error:
+            print(f"  ✗ FAIL: build_database.py accepted the heading {heading!r} ({error})")
+            return False
+    for line in ['P0010 - A Camshaft Position Actuator Circuit Bank 1', 'P0562 - Battery Voltage Low',
+                 'C0035 - Component Fault', 'U0100 - Paced Injection Fault', 'B0001 - P0300s Stored']:
+        error = build_from_lines({'p_codes.txt': [line]})
+        if error is not None:
+            print(f"  ✗ FAIL: build_database.py refused {line!r}: {error}")
+            return False
+    print("  ✓ PASS: The build fails on a description that starts with a code number")
     return True
 
 
