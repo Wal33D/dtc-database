@@ -1,0 +1,112 @@
+import Database from 'better-sqlite3';
+import * as fs from 'fs';
+import * as path from 'path';
+import { DTCDatabase } from '../src/DTCDatabase';
+
+/**
+ * Runs the shared lookup cases in tests/lookup_cases.json against the
+ * TypeScript wrapper. The Python and Java tests read the same file.
+ */
+
+interface LookupCase {
+  name: string;
+  code: string;
+  make?: string | null;
+  row: string | null;
+  description?: string;
+}
+
+interface ManufacturerCodesCase {
+  make: string;
+  row: string | null;
+}
+
+interface CaseTable {
+  lookup: LookupCase[];
+  manufacturer_codes: ManufacturerCodesCase[];
+}
+
+const dbPath = path.join(__dirname, '../../data/dtc_codes.db');
+const cases: CaseTable = JSON.parse(
+  fs.readFileSync(path.join(__dirname, '../../tests/lookup_cases.json'), 'utf8')
+);
+const ALL_ROWS = 100000;
+
+describe('shared lookup cases (tests/lookup_cases.json)', () => {
+  let db: DTCDatabase;
+  let raw: Database.Database;
+
+  beforeAll(() => {
+    db = new DTCDatabase({ dbPath });
+    raw = new Database(dbPath, { readonly: true, fileMustExist: true });
+  });
+
+  afterAll(() => {
+    db.close();
+    raw.close();
+  });
+
+  const storedDescription = (code: string, row: string): string => {
+    const found = raw
+      .prepare(
+        "SELECT description FROM dtc_definitions WHERE code = ? AND manufacturer = ? AND locale = 'en'"
+      )
+      .get(code.trim().toUpperCase(), row) as { description: string } | undefined;
+    if (!found) {
+      throw new Error(`the case table names row ${row} for "${code}", which is not in the database`);
+    }
+    return found.description;
+  };
+
+  describe('lookup', () => {
+    it.each(cases.lookup.map(c => [c.name, c] as [string, LookupCase]))('%s', (_name, c) => {
+      // Twice, so answers served from the description cache are checked too.
+      for (let pass = 0; pass < 2; pass++) {
+        const dtc = db.getDTC(c.code, c.make);
+        const description = db.getDescription(c.code, c.make);
+
+        if (c.row === null) {
+          expect(dtc).toBeNull();
+          expect(description).toBeNull();
+          continue;
+        }
+
+        const want = storedDescription(c.code, c.row);
+        expect(dtc).not.toBeNull();
+        expect(dtc!.code).toBe(c.code.trim().toUpperCase());
+        expect(dtc!.description).toBe(want);
+        expect(description).toBe(want);
+        expect(dtc!.manufacturer).toBe(c.row === 'GENERIC' ? null : c.row);
+        expect(dtc!.isGeneric).toBe(c.row === 'GENERIC');
+        if (c.description !== undefined) {
+          expect(want).toBe(c.description);
+        }
+      }
+    });
+  });
+
+  describe('manufacturer_codes', () => {
+    it.each(cases.manufacturer_codes.map(c => [c.make, c] as [string, ManufacturerCodesCase]))(
+      '%s',
+      (_make, c) => {
+        const got = db.getManufacturerCodes(c.make, ALL_ROWS);
+
+        if (c.row === null) {
+          expect(got).toEqual([]);
+          return;
+        }
+
+        const want = (
+          raw
+            .prepare(
+              "SELECT code FROM dtc_definitions WHERE manufacturer = ? AND locale = 'en' ORDER BY code"
+            )
+            .all(c.row) as { code: string }[]
+        ).map(r => r.code);
+        expect(want.length).toBeGreaterThan(0);
+        expect(got.map(d => d.code)).toEqual(want);
+        expect(got.every(d => d.manufacturer === c.row)).toBe(true);
+      }
+    );
+  });
+});

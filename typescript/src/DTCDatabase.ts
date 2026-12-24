@@ -13,6 +13,32 @@ interface DTCRow {
 }
 
 /**
+ * Make names an app may pass (a VIN decoder returns "CHEVROLET" and
+ * "MERCEDES-BENZ") that differ from the key the database stores.
+ * The Python and Java wrappers carry the same table; tests/lookup_cases.json
+ * checks that all three resolve the same names.
+ */
+const MANUFACTURER_ALIASES: Record<string, string> = {
+  'CHEVROLET': 'CHEVY',
+  'MERCEDES-BENZ': 'MERCEDES',
+  'MERCEDES BENZ': 'MERCEDES',
+  'VW': 'VOLKSWAGEN'
+};
+
+/**
+ * Turn a make name as typed into the key the database stores, or null when
+ * no make was given.
+ */
+function normalizeManufacturer(manufacturer?: string | null): string | null {
+  if (manufacturer === undefined || manufacturer === null) return null;
+  const cleaned = manufacturer.trim().toUpperCase();
+  if (!cleaned) return null;
+  return Object.prototype.hasOwnProperty.call(MANUFACTURER_ALIASES, cleaned)
+    ? MANUFACTURER_ALIASES[cleaned]
+    : cleaned;
+}
+
+/**
  * DTC Database - OBD-II Diagnostic Trouble Code Database
  *
  * Provides access to 18,805 diagnostic code definitions including:
@@ -73,13 +99,16 @@ export class DTCDatabase {
    * Get a DTC by code
    *
    * @param code - The diagnostic code (e.g., "P0420")
-   * @param manufacturer - Optional manufacturer name for specific lookups
+   * @param manufacturer - Optional manufacturer name for specific lookups.
+   *   Case does not matter, and the usual make names are accepted
+   *   ("CHEVROLET", "MERCEDES-BENZ", "VW").
    * @returns DTC object or null if not found
    */
-  getDTC(code: string, manufacturer?: string): DTC | null {
+  getDTC(code: string, manufacturer?: string | null): DTC | null {
     const normalizedCode = code.toUpperCase().trim();
+    const normalizedManufacturer = normalizeManufacturer(manufacturer);
 
-    const stmt = manufacturer
+    const stmt = normalizedManufacturer
       ? this.db.prepare(`
           SELECT code, description, type, manufacturer
           FROM dtc_definitions
@@ -94,8 +123,8 @@ export class DTCDatabase {
           LIMIT 1
         `);
 
-    const result = manufacturer
-      ? stmt.get(normalizedCode, manufacturer) as DTCRow | undefined
+    const result = normalizedManufacturer
+      ? stmt.get(normalizedCode, normalizedManufacturer) as DTCRow | undefined
       : stmt.get(normalizedCode) as DTCRow | undefined;
 
     if (!result) return null;
@@ -116,16 +145,19 @@ export class DTCDatabase {
    * @param manufacturer - Optional manufacturer name
    * @returns Description string or null if not found
    */
-  getDescription(code: string, manufacturer?: string): string | null {
+  getDescription(code: string, manufacturer?: string | null): string | null {
     const normalizedCode = code.toUpperCase().trim();
-    const cacheKey = manufacturer ? `${normalizedCode}:${manufacturer}` : normalizedCode;
+    const normalizedManufacturer = normalizeManufacturer(manufacturer);
+    const cacheKey = normalizedManufacturer
+      ? `${normalizedCode}:${normalizedManufacturer}`
+      : normalizedCode;
 
     // Check cache first
     if (this.cache.has(cacheKey)) {
       return this.cache.get(cacheKey)!;
     }
 
-    const dtc = this.getDTC(normalizedCode, manufacturer);
+    const dtc = this.getDTC(normalizedCode, normalizedManufacturer);
     if (!dtc) return null;
 
     // Update cache (LRU-style)
@@ -215,11 +247,15 @@ export class DTCDatabase {
   /**
    * Get manufacturer-specific codes
    *
-   * @param manufacturer - Manufacturer name (e.g., "FORD", "BMW")
+   * @param manufacturer - Manufacturer name (e.g., "FORD", "BMW"); case does
+   *   not matter and the usual make names are accepted
    * @param limit - Maximum results (default: 200)
    * @returns Array of manufacturer-specific DTCs
    */
   getManufacturerCodes(manufacturer: string, limit: number = 200): DTC[] {
+    const normalizedManufacturer = normalizeManufacturer(manufacturer);
+    if (!normalizedManufacturer) return [];
+
     const stmt = this.db.prepare(`
       SELECT code, description, type, manufacturer
       FROM dtc_definitions
@@ -228,7 +264,7 @@ export class DTCDatabase {
       LIMIT ?
     `);
 
-    const results = stmt.all(manufacturer.toUpperCase(), limit) as DTCRow[];
+    const results = stmt.all(normalizedManufacturer, limit) as DTCRow[];
 
     return results.map(row => ({
       code: row.code,

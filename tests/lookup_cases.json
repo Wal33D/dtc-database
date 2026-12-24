@@ -1,0 +1,34 @@
+{
+  "about": [
+    "One table of lookup cases, read by the Python, Java and TypeScript tests,",
+    "so the three wrappers give the same answer for the same input.",
+    "",
+    "lookup: get_dtc / get_description with (code, make). 'row' names the",
+    "database row that must come back by its manufacturer key: GENERIC for the",
+    "standard definition, a make key such as CHEVY, or null for no result.",
+    "The tests read that row from the database and compare the description,",
+    "so the table does not go stale when a description is corrected.",
+    "An optional 'description' pins the exact text as well.",
+    "",
+    "manufacturer_codes: the list for 'make' must be exactly the codes stored",
+    "under the key 'row' (null: an empty list)."
+  ],
+  "lookup": [
+    {"name": "make key as stored", "code": "P1690", "make": "CHEVY", "row": "CHEVY"},
+    {"name": "official make name CHEVROLET", "code": "P1690", "make": "CHEVROLET", "row": "CHEVY"},
+    {"name": "CHEVROLET row wins over the standard one", "code": "P0342", "make": "CHEVROLET", "row": "CHEVY"},
+    {"name": "official make name MERCEDES-BENZ", "code": "P1105", "make": "MERCEDES-BENZ", "row": "MERCEDES"},
+    {"name": "MERCEDES BENZ with a space", "code": "P1105", "make": "MERCEDES BENZ", "row": "MERCEDES"},
+    {"name": "short key MERCEDES still works", "code": "P1105", "make": "MERCEDES", "row": "MERCEDES"},
+    {"name": "short name VW", "code": "P1101", "make": "VW", "row": "VOLKSWAGEN"},
+    {"name": "full name VOLKSWAGEN still works", "code": "P1101", "make": "VOLKSWAGEN", "row": "VOLKSWAGEN"}
+  ],
+  "manufacturer_codes": [
+    {"make": "CHEVY", "row": "CHEVY"},
+    {"make": "CHEVROLET", "row": "CHEVY"},
+    {"make": "MERCEDES-BENZ", "row": "MERCEDES"},
+    {"make": "MERCEDES BENZ", "row": "MERCEDES"},
+    {"make": "VW", "row": "VOLKSWAGEN"},
+    {"make": "FORD", "row": "FORD"}
+  ]
+}

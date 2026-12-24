@@ -10,8 +10,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -31,6 +33,21 @@ public class DTCDatabaseCore implements AutoCloseable {
     private static final String DEFAULT_DB_PATH = "data/dtc_codes.db";
     private static final String DEFAULT_LOCALE = "en";
     private static final int DEFAULT_CACHE_SIZE = 100;
+
+    /**
+     * Make names an app may pass (a VIN decoder returns "CHEVROLET" and
+     * "MERCEDES-BENZ") that differ from the key the database stores.
+     * The Python and TypeScript wrappers carry the same table;
+     * tests/lookup_cases.json checks that all three resolve the same names.
+     */
+    private static final Map<String, String> MANUFACTURER_ALIASES = new HashMap<>();
+
+    static {
+        MANUFACTURER_ALIASES.put("CHEVROLET", "CHEVY");
+        MANUFACTURER_ALIASES.put("MERCEDES-BENZ", "MERCEDES");
+        MANUFACTURER_ALIASES.put("MERCEDES BENZ", "MERCEDES");
+        MANUFACTURER_ALIASES.put("VW", "VOLKSWAGEN");
+    }
 
     private final Connection connection;
     private final String locale;
@@ -88,15 +105,18 @@ public class DTCDatabaseCore implements AutoCloseable {
     }
 
     private static String normalizeCode(String code) {
-        return code == null ? "" : code.trim().toUpperCase();
+        return code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
     }
 
     private static String normalizeManufacturer(String manufacturer) {
         if (manufacturer == null) {
             return null;
         }
-        String cleaned = manufacturer.trim().toUpperCase();
-        return cleaned.isEmpty() ? null : cleaned;
+        String cleaned = manufacturer.trim().toUpperCase(Locale.ROOT);
+        if (cleaned.isEmpty()) {
+            return null;
+        }
+        return MANUFACTURER_ALIASES.getOrDefault(cleaned, cleaned);
     }
 
     private static String typeName(String type) {
@@ -157,6 +177,8 @@ public class DTCDatabaseCore implements AutoCloseable {
 
     /**
      * Look up a code with manufacturer context, then fall back to GENERIC.
+     * Case does not matter in the manufacturer name, and the usual make names
+     * are accepted ("CHEVROLET", "MERCEDES-BENZ", "VW").
      */
     public DTC getDTC(String code, String manufacturer) {
         String normalizedCode = normalizeCode(code);

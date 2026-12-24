@@ -70,6 +70,11 @@ Defaults:
 - `clearCache()`
 - `close()`
 
+Manufacturer names: case and surrounding spaces do not matter, and the make
+names a VIN decoder returns are accepted next to the keys the database stores
+(`CHEVROLET` for `CHEVY`, `MERCEDES-BENZ` for `MERCEDES`, `VW` for
+`VOLKSWAGEN`). The `manufacturer` field of a result is always the stored key.
+
 ## Example Statistics Shape
 
 ```typescript

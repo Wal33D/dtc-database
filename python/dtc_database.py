@@ -14,6 +14,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional
 
+# Make names an app may pass (a VIN decoder returns "CHEVROLET" and
+# "MERCEDES-BENZ") that differ from the key the database stores.
+# The Java and TypeScript wrappers carry the same table; tests/lookup_cases.json
+# checks that all three resolve the same names.
+MANUFACTURER_ALIASES = {
+    "CHEVROLET": "CHEVY",
+    "MERCEDES-BENZ": "MERCEDES",
+    "MERCEDES BENZ": "MERCEDES",
+    "VW": "VOLKSWAGEN",
+}
+
 
 @dataclass
 class DTC:
@@ -143,7 +154,7 @@ class DTCDatabase:
         if manufacturer is None:
             return None
         cleaned = manufacturer.strip().upper()
-        return cleaned or None
+        return MANUFACTURER_ALIASES.get(cleaned, cleaned) or None
 
     def _cache_get(self, key: str) -> Optional[str]:
         if key not in self.cache:
@@ -179,7 +190,9 @@ class DTCDatabase:
 
         Args:
             code: DTC code (e.g., 'P0171')
-            manufacturer: Optional manufacturer context (e.g., 'FORD')
+            manufacturer: Optional manufacturer context (e.g., 'FORD').
+                Case does not matter, and the usual make names are accepted
+                ('CHEVROLET', 'MERCEDES-BENZ', 'VW').
 
         Returns:
             Description string or None if not found.

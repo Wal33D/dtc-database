@@ -16,6 +16,18 @@ Primary table: `dtc_definitions`
 
 Composite primary key: `(code, manufacturer, locale)`.
 
+## Lookup Rules (Python, Java, TypeScript)
+
+The three wrappers give the same answer for the same input. One table of cases,
+`tests/lookup_cases.json`, is run against all of them (`python3 test.py`,
+`java/run-tests.sh`, `npm test` in `typescript/`).
+
+- **Manufacturer names.** Case and surrounding spaces do not matter. The make
+  names a VIN decoder returns are accepted next to the keys the database
+  stores: `CHEVROLET` (stored as `CHEVY`), `MERCEDES-BENZ` or `MERCEDES BENZ`
+  (stored as `MERCEDES`) and `VW` (stored as `VOLKSWAGEN`). The `manufacturer`
+  field of a result is always the stored key.
+
 ## Python API (`python/dtc_database.py`)
 
 ### `DTCDatabase(db_path: str | None = None, locale: str = "en", cache_size: int = 100)`

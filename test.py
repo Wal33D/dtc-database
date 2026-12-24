@@ -9,6 +9,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 
 from python.dtc_database import DTCDatabase
+from python.test_lookup_cases import run_lookup_cases
 
 
 def test_dtc_database():
@@ -95,3 +96,5 @@ def test_dtc_database():
 
 if __name__ == "__main__":
     test_dtc_database()
+    # The cases shared with the Java and TypeScript wrappers (tests/lookup_cases.json).
+    print(f"✓ {run_lookup_cases()} shared lookup cases passed")

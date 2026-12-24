@@ -41,10 +41,7 @@ jobs:
           gradle clean :dtc-database-android:assembleRelease --no-daemon --warning-mode all
 
       - name: Test Java Core
-        working-directory: java
-        run: |
-          javac DTCDatabaseCore.java
-          echo "Java compilation successful"
+        run: ./java/run-tests.sh
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
