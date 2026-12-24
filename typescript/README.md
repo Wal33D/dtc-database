@@ -11,7 +11,7 @@ TypeScript wrapper for the SQLite DTC dataset in this repository.
 
 ## Status
 
-The TypeScript module is currently maintained as repository source (`typescript/`) and uses `../data/dtc_codes.db` by default when run from this repo layout.
+The TypeScript module is maintained as repository source (`typescript/`). Run from this repo layout it uses `../data/dtc_codes.db` by default; the npm package (`npm pack`) carries its own copy of the database at `data/dtc_codes.db`.
 
 ## Setup
 
@@ -53,7 +53,7 @@ new DTCDatabase(options?: {
 
 Defaults:
 
-- `dbPath`: `../../data/dtc_codes.db` (relative to built file)
+- `dbPath`: `data/dtc_codes.db` inside the installed package, or `../../data/dtc_codes.db` (relative to the built file) when run from this repository
 - `cacheSize`: `100`
 - `readOnly`: `true`
 
