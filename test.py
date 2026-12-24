@@ -31,6 +31,20 @@ def test_dtc_database():
     generic_fallback = db.get_description("P0171", "FORD")
     assert generic_fallback is not None, "Generic fallback should exist for P0171"
 
+    # Each make answers with its own manufacturer's definitions.
+    assert db.get_description("P1105", "CHRYSLER") == db.get_description("P1105", "DODGE"), \
+        "CHRYSLER P1105 should be the Chrysler-family definition"
+    assert db.get_description("P1105", "CHRYSLER") != db.get_description("P1105", "GM"), \
+        "CHRYSLER P1105 should not be the GM definition"
+    assert db.get_description("P1690", "PONTIAC") == db.get_description("P1690", "GM"), \
+        "PONTIAC P1690 should be the GM definition"
+    assert db.get_description("P1690", "PONTIAC") != db.get_description("P1690", "DODGE"), \
+        "PONTIAC P1690 should not be the Chrysler-family definition"
+    assert db.get_description("P1105", "INFINITI") == db.get_description("P1105", "NISSAN"), \
+        "INFINITI P1105 should be the Nissan definition"
+    assert db.get_description("P1690", "INFINITI") != db.get_description("P1690", "HONDA"), \
+        "INFINITI P1690 should not be the Honda definition"
+
     # Search should return meaningful rows.
     results = db.search("oxygen", limit=10)
     assert results, "Search for oxygen should return results"

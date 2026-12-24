@@ -6,17 +6,29 @@ Preserves manufacturer-specific definitions
 Author: Wal33D
 """
 
+import shutil
 import sqlite3
 import os
 from pathlib import Path
 from collections import defaultdict
 from typing import Dict, Set, Any
 
-def build_database():
+REPO_ROOT = Path(__file__).resolve().parent
+SOURCE_DIR = REPO_ROOT / 'data' / 'source-data'
+DB_PATH = REPO_ROOT / 'data' / 'dtc_codes.db'
+
+# Every other place the database file is shipped from. Each one is a byte
+# copy of DB_PATH, written by this script so the copies cannot drift apart.
+SHIPPED_COPIES = [
+    REPO_ROOT / 'android' / 'dtc-database-android' / 'src' / 'main' / 'assets' / 'dtc_codes.db',
+]
+
+
+def build_database(db_path=DB_PATH, source_dir=SOURCE_DIR):
     """Build database preserving manufacturer context"""
 
     # Remove old database
-    db_path = 'data/dtc_codes.db'
+    db_path = str(db_path)
     if os.path.exists(db_path):
         os.remove(db_path)
 
@@ -65,7 +77,7 @@ def build_database():
         )
     ''')
 
-    source_dir = Path('data/source-data')
+    source_dir = Path(source_dir)
     total_entries = 0
     manufacturer_stats: Dict[str, Dict[str, Any]] = defaultdict(lambda: {'total': 0, 'unique': set(), 'P': 0, 'B': 0, 'C': 0, 'U': 0})
 
@@ -172,5 +184,14 @@ def build_database():
     conn.close()
     print(f"\nDatabase saved as: {db_path}")
 
+
+def copy_to_shipped_locations(db_path=DB_PATH, copies=SHIPPED_COPIES):
+    """Copy the freshly built database over every other shipped copy"""
+    for copy_path in copies:
+        shutil.copyfile(db_path, copy_path)
+        print(f"Copied to: {copy_path}")
+
+
 if __name__ == '__main__':
     build_database()
+    copy_to_shipped_locations()

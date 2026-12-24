@@ -4,14 +4,118 @@ Test script to verify dtc_codes.db schema and functionality
 Tests the new schema with type and locale columns
 """
 
+import contextlib
+import io
+import os
 import sqlite3
 import sys
+import tempfile
+
+import build_database
+
+DB_PATH = 'data/dtc_codes.db'
+
+# Makes that share one manufacturer's code list. Makes not named here stand alone.
+BRAND_FAMILIES = {
+    'GM': ['GM', 'GMC', 'BUICK', 'CADILLAC', 'CHEVY', 'GEO', 'OLDSMOBILE', 'PONTIAC', 'SATURN'],
+    'CHRYSLER': ['CHRYSLER', 'DODGE', 'JEEP', 'PLYMOUTH'],
+    'FORD': ['FORD', 'LINCOLN', 'MERCURY'],
+    'HONDA': ['HONDA', 'ACURA'],
+    'NISSAN': ['NISSAN', 'INFINITI'],
+    'TOYOTA': ['TOYOTA', 'LEXUS'],
+}
+
+# OTHER is a mixed list with no make of its own, so it is not compared.
+UNBRANDED = {'GENERIC', 'OTHER'}
+
+# A make may share a few definitions with an unrelated make (Nissan and Mazda
+# share 27%). Half or more means the list was copied from the wrong brand.
+MAX_SHARED_WITH_OTHER_FAMILY = 0.5
+
+
+def read_rows(db_path):
+    """All definition rows of a database file, in a fixed order"""
+    conn = sqlite3.connect(db_path)
+    try:
+        return conn.execute("""
+            SELECT code, manufacturer, description, type, locale, is_generic, source_file
+            FROM dtc_definitions
+            ORDER BY code, manufacturer, locale
+        """).fetchall()
+    finally:
+        conn.close()
+
+
+def test_shipped_copies():
+    """Every shipped database file is the one build_database.py makes from data/source-data"""
+    print("\n=== Testing Shipped Database Copies ===\n")
+
+    print("Test 6: Checking the database matches a fresh build from the source files...")
+    with tempfile.TemporaryDirectory() as tmp:
+        fresh_path = os.path.join(tmp, 'dtc_codes.db')
+        with contextlib.redirect_stdout(io.StringIO()):
+            build_database.build_database(db_path=fresh_path)
+        fresh = read_rows(fresh_path)
+    shipped = read_rows(DB_PATH)
+    if shipped != fresh:
+        changed = set(shipped) ^ set(fresh)
+        print(f"  ✗ FAIL: {DB_PATH} differs from a fresh build in {len(changed)} rows, "
+              f"e.g. {sorted(changed)[:3]}. Run python3 build_database.py")
+        return False
+    print(f"  ✓ PASS: {DB_PATH} matches the source files ({len(shipped)} rows)")
+
+    print("\nTest 7: Checking every shipped copy is the same file...")
+    with open(DB_PATH, 'rb') as f:
+        main_bytes = f.read()
+    for copy_path in build_database.SHIPPED_COPIES:
+        with open(copy_path, 'rb') as f:
+            if f.read() != main_bytes:
+                print(f"  ✗ FAIL: {copy_path} is not a copy of {DB_PATH}. Run python3 build_database.py")
+                return False
+    print(f"  ✓ PASS: {len(build_database.SHIPPED_COPIES)} other shipped copy is identical to {DB_PATH}")
+    return True
+
+
+def test_brand_families():
+    """No make carries the code list of a make from another manufacturer"""
+    print("\n=== Testing Brand Lists ===\n")
+    print("Test 8: Checking no make holds another manufacturer's definitions...")
+
+    conn = sqlite3.connect(DB_PATH)
+    definitions = {}
+    for manufacturer, code, description in conn.execute(
+            "SELECT manufacturer, code, description FROM dtc_definitions"):
+        if manufacturer not in UNBRANDED:
+            definitions.setdefault(manufacturer, set()).add((code, description))
+    conn.close()
+
+    family_of = {make: family for family, makes in BRAND_FAMILIES.items() for make in makes}
+    for make in family_of:
+        if make not in definitions:
+            print(f"  ✗ FAIL: {make} has no definitions")
+            return False
+
+    failures = []
+    for make, rows in sorted(definitions.items()):
+        for other, other_rows in sorted(definitions.items()):
+            if make == other or family_of.get(make, make) == family_of.get(other, other):
+                continue
+            shared = len(rows & other_rows)
+            if rows == other_rows or shared >= MAX_SHARED_WITH_OTHER_FAMILY * len(rows):
+                failures.append(f"{make} shares {shared} of its {len(rows)} definitions with {other}")
+    if failures:
+        for failure in failures:
+            print(f"  ✗ FAIL: {failure}")
+        return False
+    print(f"  ✓ PASS: {len(definitions)} makes checked, none holds another manufacturer's list")
+    return True
+
 
 def test_database_schema():
     """Test that the database schema matches expectations"""
     print("=== Testing Database Schema ===\n")
 
-    db_path = 'data/dtc_codes.db'
+    db_path = DB_PATH
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
 
@@ -153,10 +257,14 @@ def test_database_schema():
     print(f"  Manufacturers: {mfr_count}")
 
     conn.close()
-
-    print("\n=== All Tests Passed! ===")
     return True
 
 if __name__ == '__main__':
-    success = test_database_schema()
+    success = all(test() for test in (
+        test_database_schema,
+        test_shipped_copies,
+        test_brand_families,
+    ))
+    if success:
+        print("\n=== All Tests Passed! ===")
     sys.exit(0 if success else 1)
