@@ -42,6 +42,12 @@ def test_dtc_database():
     assert "VTEC" in db.get_description("P1259", "HONDA"), "HONDA P1259 should be the VTEC fault"
     assert db.get_dtc("P1259", "KIA") is None, "P1259 has no definition that applies to every make"
 
+    # A make with no row of its own for a standard code gets the standard definition.
+    for code in ["P0300", "P0128", "P0171", "P0420"]:
+        assert db.get_description(code, "AUDI") == db.get_description(code), \
+            f"AUDI {code} should be the generic definition, got {db.get_description(code, 'AUDI')!r}"
+    assert db.get_description("P0300") == "Random/Multiple Cylinder Misfire Detected"
+
     # Each make answers with its own manufacturer's definitions.
     assert db.get_description("P1105", "CHRYSLER") == db.get_description("P1105", "DODGE"), \
         "CHRYSLER P1105 should be the Chrysler-family definition"

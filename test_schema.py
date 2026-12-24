@@ -34,6 +34,20 @@ UNBRANDED = {'GENERIC', 'OTHER'}
 MAX_SHARED_WITH_OTHER_FAMILY = 0.5
 
 
+# A code with a generic definition means the same on every make. These are the
+# only make rows allowed on such a code: each one was read and is the make's
+# own wording of the generic definition. Anything else (a list of possible
+# causes, repair advice) would replace the real definition for that make.
+REVIEWED_GENERIC_OVERRIDES = {
+    ('BUICK', 'P0171'),   # System Lean Bank 1
+    ('CHEVY', 'P0342'),   # Camshaft Position Sensor A Bank 1 Low Input
+    ('DODGE', 'P0138'),   # HO2S12 High Voltage
+    ('DODGE', 'P0442'),   # Medium EVAP Leak
+    ('DODGE', 'P0455'),   # Large EVAP Leak
+    ('DODGE', 'P0601'),   # Internal PCM Controller Failure
+}
+
+
 def read_rows(db_path):
     """All definition rows of a database file, in a fixed order"""
     conn = sqlite3.connect(db_path)
@@ -193,6 +207,42 @@ def test_generic_ranges():
     return True
 
 
+def test_generic_overrides():
+    """A make row never replaces a generic definition unless it was reviewed"""
+    print("\n=== Testing Generic Definitions Per Make ===\n")
+    print("Test 12: Checking no make row replaces a generic definition unreviewed...")
+
+    conn = sqlite3.connect(DB_PATH)
+    overrides = conn.execute("""
+        SELECT d.manufacturer, d.code, d.description, g.description
+        FROM dtc_definitions d
+        JOIN dtc_definitions g
+          ON g.code = d.code AND g.locale = d.locale AND g.manufacturer = 'GENERIC'
+        WHERE d.manufacturer != 'GENERIC'
+        ORDER BY d.manufacturer, d.code
+    """).fetchall()
+    conn.close()
+
+    unreviewed = [row for row in overrides if (row[0], row[1]) not in REVIEWED_GENERIC_OVERRIDES]
+    if unreviewed:
+        makes = sorted({row[0] for row in unreviewed})
+        print(f"  ✗ FAIL: {len(unreviewed)} make rows replace a generic definition (makes: {', '.join(makes)})")
+        for manufacturer, code, description, generic in unreviewed[:5]:
+            print(f"    {manufacturer} {code}: '{description[:60]}' replaces '{generic[:60]}'")
+        return False
+    print(f"  ✓ PASS: {len(overrides)} make rows sit on a generic code, all reviewed")
+
+    print("\nTest 13: Checking the builder refuses a line it cannot read...")
+    for bad_line in ['PP2002 - Diesel Particulate Filter', 'P0G00 - Not A Hex Code', 'P0300', 'P0300 - ',
+                     'X0300 - Unknown System Letter', 'P030 - Code Too Short']:
+        error = build_from_lines({'ford_codes.txt': ['P1690 - Some Ford Definition', bad_line]})
+        if error is None or 'line 2' not in error:
+            print(f"  ✗ FAIL: build_database.py accepted the line {bad_line!r} ({error})")
+            return False
+    print("  ✓ PASS: The build fails on a line that is not 'CODE - description'")
+    return True
+
+
 def test_database_schema():
     """Test that the database schema matches expectations"""
     print("=== Testing Database Schema ===\n")
@@ -348,6 +398,7 @@ if __name__ == '__main__':
         test_brand_families,
         test_descriptions,
         test_generic_ranges,
+        test_generic_overrides,
     ))
     if success:
         print("\n=== All Tests Passed! ===")

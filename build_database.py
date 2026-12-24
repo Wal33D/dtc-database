@@ -6,6 +6,7 @@ Preserves manufacturer-specific definitions
 Author: Wal33D
 """
 
+import re
 import shutil
 import sqlite3
 import os
@@ -26,6 +27,9 @@ SHIPPED_COPIES = [
 
 
 GENERIC_FILES = ['p_codes', 'b_codes', 'c_codes', 'u_codes']
+
+# A DTC is a system letter and four hexadecimal digits
+CODE_PATTERN = re.compile(r'[PBCU][0-9A-F]{4}')
 
 
 class BuildError(Exception):
@@ -136,41 +140,46 @@ def _fill_database(conn, source_dir):
         with open(file_path, 'r', encoding='utf-8') as f:
             for line_num, line in enumerate(f, 1):
                 line = line.strip()
-                if ' - ' in line:
-                    parts = line.split(' - ', 1)
-                    if len(parts) == 2:
-                        code = parts[0].strip().upper()
-                        desc = parts[1].strip()
+                if not line:
+                    continue
 
-                        # Skip obvious data errors
-                        if len(code) == 5 and code[0] in 'PBCU':
-                            # Extract code type (P, B, C, or U)
-                            code_type = code[0]
+                code, separator, desc = line.partition(' - ')
+                code = code.strip().upper()
+                desc = desc.strip()
 
-                            if is_generic and is_manufacturer_range(code):
-                                errors.append(
-                                    f"{file_path.name} line {line_num}: {code} is in a "
-                                    f"manufacturer-controlled range and cannot be generic")
-                                continue
+                # A line that is not "CODE - description" is a data error
+                if not separator or not CODE_PATTERN.fullmatch(code) or not desc:
+                    errors.append(
+                        f"{file_path.name} line {line_num}: not a 'CODE - description' line: {line[:60]!r}")
+                    continue
 
-                            # Insert definition
-                            try:
-                                cursor.execute('''
-                                    INSERT INTO dtc_definitions
-                                    (code, manufacturer, description, type, locale, is_generic, source_file)
-                                    VALUES (?, ?, ?, ?, 'en', ?, ?)
-                                ''', (code, manufacturer, desc, code_type, is_generic, file_name))
+                # Extract code type (P, B, C, or U)
+                code_type = code[0]
 
-                                total_entries += 1
+                if is_generic and is_manufacturer_range(code):
+                    errors.append(
+                        f"{file_path.name} line {line_num}: {code} is in a "
+                        f"manufacturer-controlled range and cannot be generic")
+                    continue
 
-                                # Update stats
-                                manufacturer_stats[manufacturer]['total'] += 1
-                                manufacturer_stats[manufacturer]['unique'].add(code)
-                                manufacturer_stats[manufacturer][code[0]] += 1
+                # Insert definition
+                try:
+                    cursor.execute('''
+                        INSERT INTO dtc_definitions
+                        (code, manufacturer, description, type, locale, is_generic, source_file)
+                        VALUES (?, ?, ?, ?, 'en', ?, ?)
+                    ''', (code, manufacturer, desc, code_type, is_generic, file_name))
 
-                            except sqlite3.IntegrityError:
-                                # Duplicate within same manufacturer file
-                                print(f"  Warning: Duplicate {code} in {file_name} line {line_num}")
+                    total_entries += 1
+
+                    # Update stats
+                    manufacturer_stats[manufacturer]['total'] += 1
+                    manufacturer_stats[manufacturer]['unique'].add(code)
+                    manufacturer_stats[manufacturer][code[0]] += 1
+
+                except sqlite3.IntegrityError:
+                    # Duplicate within same manufacturer file
+                    print(f"  Warning: Duplicate {code} in {file_name} line {line_num}")
 
     if errors:
         raise BuildError('\n'.join(errors))
