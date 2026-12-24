@@ -30,8 +30,14 @@ BRAND_FAMILIES = {
 UNBRANDED = {'GENERIC', 'OTHER'}
 
 # A make may share a few definitions with an unrelated make (Nissan and Mazda
-# share 27%). Half or more means the list was copied from the wrong brand.
-MAX_SHARED_WITH_OTHER_FAMILY = 0.5
+# share 27%). Much more means the list was copied from the wrong brand.
+MAX_SHARED_WITH_OTHER_FAMILY = 0.35
+
+# Makes of one family carry the same codes. A row on a code that none of the
+# sister makes define, worded as another manufacturer words it, came from that
+# manufacturer's list. One or two can be chance (Toyota and Suzuki word P1895
+# alike); more is a pasted block (Plymouth once held 21 GM rows, P1404 to P1460).
+MAX_ROWS_FROM_OTHER_FAMILY = 2
 
 
 # A code with a generic definition means the same on every make. These are the
@@ -129,7 +135,51 @@ def test_brand_families():
             print(f"  ✗ FAIL: {failure}")
         return False
     print(f"  ✓ PASS: {len(definitions)} makes checked, none holds another manufacturer's list")
+
+    print("\nTest 15: Checking no make holds a block of another manufacturer's rows...")
+    failures = rows_from_other_families(definitions, family_of)
+    if failures:
+        for failure in failures:
+            print(f"  ✗ FAIL: {failure}")
+        return False
+    print("  ✓ PASS: no make has more than "
+          f"{MAX_ROWS_FROM_OTHER_FAMILY} rows only another manufacturer also has")
     return True
+
+
+def plain(description):
+    """A description without case or punctuation: 'AIR (System)' reads as 'AIR System'"""
+    return re.sub(r'[^a-z0-9]+', ' ', description.lower()).strip()
+
+
+def rows_from_other_families(definitions, family_of):
+    """Makes holding rows that none of their sister makes have and another manufacturer does
+
+    definitions maps each make to its set of (code, description) rows. Returns
+    one line per make and other manufacturer over MAX_ROWS_FROM_OTHER_FAMILY.
+    """
+    worded = {make: {(code, plain(description)) for code, description in rows}
+              for make, rows in definitions.items()}
+    failures = []
+    for make, rows in sorted(worded.items()):
+        family = family_of.get(make, make)
+        sister_codes = {code for other, other_rows in worded.items()
+                        if other != make and family_of.get(other, other) == family
+                        for code, _ in other_rows}
+        if not sister_codes:
+            continue  # a make that stands alone has nothing to be compared with
+        own = {row for row in rows if row[0] not in sister_codes}
+        taken = {}
+        for other, other_rows in worded.items():
+            other_family = family_of.get(other, other)
+            if other_family != family:
+                taken.setdefault(other_family, set()).update(code for code, _ in own & other_rows)
+        for other_family, codes in sorted(taken.items()):
+            if len(codes) > MAX_ROWS_FROM_OTHER_FAMILY:
+                failures.append(
+                    f"{make} has {len(codes)} rows that no other {family} make has and "
+                    f"{other_family} does: {', '.join(sorted(codes))}")
+    return failures
 
 
 def test_descriptions():
