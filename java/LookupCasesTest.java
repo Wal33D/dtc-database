@@ -53,6 +53,7 @@ public final class LookupCasesTest {
             test.lookupCases();
             test.manufacturerCodesCases();
             test.batchCases();
+            test.definitionsCases();
 
             if (!test.failures.isEmpty()) {
                 for (String failure : test.failures) {
@@ -171,12 +172,13 @@ public final class LookupCasesTest {
     }
 
     private void batchCases() throws SQLException {
-        for (String[] c : section("batch", "name", "codes", "rows")) {
+        for (String[] c : section("batch", "name", "codes", "rows", "make")) {
             List<String> codes = new ArrayList<>();
             for (String[] entry : entries(c[1])) {
                 codes.add(entry[1]);
             }
-            String label = c[0] + ": getDescriptions(" + codes + ")";
+            String make = c[3];
+            String label = c[0] + ": getDescriptions(" + codes + ", " + quote(make) + ")";
 
             Map<String, String> want = new LinkedHashMap<>();
             for (String[] entry : entries(c[2])) {
@@ -186,8 +188,49 @@ public final class LookupCasesTest {
                 want.put(entry[0], stored);
             }
 
-            Map<String, String> got = db.getDescriptions(codes);
+            Map<String, String> got = make == null ? db.getDescriptions(codes) : db.getDescriptions(codes, make);
             check(want.equals(got), label + " should be " + want + ", got " + got);
+        }
+    }
+
+    private void definitionsCases() throws SQLException {
+        for (String[] c : section("definitions", "name", "code", "includes")) {
+            String code = c[1];
+            String label = c[0] + ": getDefinitions(" + quote(code) + ")";
+
+            List<String> want = new ArrayList<>();
+            try (PreparedStatement statement = raw.prepareStatement(
+                "SELECT manufacturer, description FROM dtc_definitions WHERE code = ? AND locale = 'en' " +
+                    "ORDER BY (manufacturer = 'GENERIC') DESC, manufacturer"
+            )) {
+                statement.setString(1, code.trim().toUpperCase(Locale.ROOT));
+                try (ResultSet resultSet = statement.executeQuery()) {
+                    while (resultSet.next()) {
+                        want.add(resultSet.getString(1) + " | " + resultSet.getString(2));
+                    }
+                }
+            }
+
+            List<String> got = new ArrayList<>();
+            List<String> makes = new ArrayList<>();
+            boolean flagsMatch = true;
+            for (DTCDatabaseCore.DTC dtc : db.getDefinitions(code)) {
+                String make = dtc.manufacturer == null ? "GENERIC" : dtc.manufacturer;
+                makes.add(make);
+                got.add(make + " | " + dtc.description);
+                flagsMatch = flagsMatch && dtc.isGeneric == (dtc.manufacturer == null);
+            }
+
+            check(got.equals(want), label + " should be the " + want.size() + " rows in the database, got " + got);
+            check(flagsMatch, label + ": isGeneric does not match the manufacturer");
+
+            List<String[]> includes = entries(c[2]);
+            if (includes.isEmpty()) {
+                check(got.isEmpty(), label + " should be empty, got " + got);
+            }
+            for (String[] entry : includes) {
+                check(makes.contains(entry[1]), label + " should include " + entry[1] + ", got " + makes);
+            }
         }
     }
 

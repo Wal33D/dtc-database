@@ -61,8 +61,9 @@ Defaults:
 
 - `getDTC(code, manufacturer?)`
 - `getDescription(code, manufacturer?)`
+- `getDefinitions(code)`
 - `search(keyword, limit?)`
-- `batchLookup(codes)`
+- `batchLookup(codes, manufacturer?)`
 - `getByType(type, limit?)`
 - `getManufacturerCodes(manufacturer, limit?)`
 - `getStatistics()`
@@ -70,8 +71,13 @@ Defaults:
 - `clearCache()`
 - `close()`
 
-With a manufacturer, `getDTC` and `getDescription` return that manufacturer's
-definition when it has one for the code, otherwise the standard (generic) one.
+With a manufacturer, `getDTC`, `getDescription` and `batchLookup` return that
+manufacturer's definition when it has one for the code, otherwise the standard
+(generic) one.
+
+Without a manufacturer they return only the standard definition. A code in a
+manufacturer-controlled range (P1690 means one thing on a Ford and another on
+a GM vehicle) then gives `null`; `getDefinitions(code)` lists every meaning.
 
 Manufacturer names: case and surrounding spaces do not matter, and the make
 names a VIN decoder returns are accepted next to the keys the database stores

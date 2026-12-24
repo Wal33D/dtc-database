@@ -169,7 +169,12 @@ public class DTCDatabaseCore implements AutoCloseable {
     }
 
     /**
-     * Look up a code using generic-first behavior.
+     * Look up the standard (generic) definition of a code.
+     *
+     * A code that means different things on different makes (P1690 has one
+     * meaning for Ford and another for GM) has no standard definition and
+     * gives null: pass the manufacturer, or list every meaning with
+     * {@link #getDefinitions(String)}.
      */
     public DTC getDTC(String code) {
         return getDTC(code, null);
@@ -177,6 +182,7 @@ public class DTCDatabaseCore implements AutoCloseable {
 
     /**
      * Look up a code with manufacturer context, then fall back to GENERIC.
+     * With a null or blank manufacturer only the GENERIC row is looked up.
      * Case does not matter in the manufacturer name, and the usual make names
      * are accepted ("CHEVROLET", "MERCEDES-BENZ", "VW").
      */
@@ -198,24 +204,51 @@ public class DTCDatabaseCore implements AutoCloseable {
             if (byManufacturer != null) {
                 return byManufacturer;
             }
-
-            return runSingleLookup(
-                "SELECT code, description, type, manufacturer, is_generic, locale " +
-                    "FROM dtc_definitions " +
-                    "WHERE code = ? AND manufacturer = 'GENERIC' AND locale = ? " +
-                    "LIMIT 1",
-                java.util.Arrays.asList(normalizedCode, locale)
-            );
         }
 
         return runSingleLookup(
             "SELECT code, description, type, manufacturer, is_generic, locale " +
                 "FROM dtc_definitions " +
-                "WHERE code = ? AND locale = ? " +
-                "ORDER BY is_generic DESC " +
+                "WHERE code = ? AND manufacturer = 'GENERIC' AND locale = ? " +
                 "LIMIT 1",
             java.util.Arrays.asList(normalizedCode, locale)
         );
+    }
+
+    /**
+     * Every definition of a code: the standard (generic) one first if there
+     * is one, then each manufacturer's, in manufacturer order. Empty if the
+     * code is not in the database.
+     *
+     * Use this to show what a manufacturer-specific code means on each make
+     * when the vehicle's make is not known.
+     */
+    public List<DTC> getDefinitions(String code) {
+        String normalizedCode = normalizeCode(code);
+        if (normalizedCode.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<DTC> results = new ArrayList<>();
+        try (PreparedStatement statement = connection.prepareStatement(
+            "SELECT code, description, type, manufacturer, is_generic, locale " +
+                "FROM dtc_definitions " +
+                "WHERE code = ? AND locale = ? " +
+                "ORDER BY (manufacturer = 'GENERIC') DESC, manufacturer ASC"
+        )) {
+            statement.setString(1, normalizedCode);
+            statement.setString(2, locale);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    results.add(mapDTC(resultSet));
+                }
+            }
+        } catch (SQLException error) {
+            throw new RuntimeException("Failed definitions query", error);
+        }
+
+        return results;
     }
 
     public String getDescription(String code) {
@@ -245,6 +278,15 @@ public class DTCDatabaseCore implements AutoCloseable {
     }
 
     public Map<String, String> getDescriptions(List<String> codes) {
+        return getDescriptions(codes, null);
+    }
+
+    /**
+     * Look up several codes with the same manufacturer context as
+     * {@link #getDTC(String, String)}. Keys are the codes in upper case;
+     * codes with no definition are left out.
+     */
+    public Map<String, String> getDescriptions(List<String> codes, String manufacturer) {
         Map<String, String> results = new LinkedHashMap<>();
         if (codes == null) {
             return results;
@@ -252,7 +294,7 @@ public class DTCDatabaseCore implements AutoCloseable {
 
         for (String code : codes) {
             String normalizedCode = normalizeCode(code);
-            String description = getDescription(normalizedCode);
+            String description = getDescription(normalizedCode, manufacturer);
             if (description != null) {
                 results.put(normalizedCode, description);
             }

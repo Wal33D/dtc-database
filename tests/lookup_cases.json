@@ -13,9 +13,14 @@
     "manufacturer_codes: the list for 'make' must be exactly the codes stored",
     "under the key 'row' (null: an empty list).",
     "",
-    "batch: batch_lookup / getDescriptions / batchLookup with 'codes' must",
-    "return exactly the keys in 'rows', each with the description of the row",
-    "named there."
+    "batch: batch_lookup / getDescriptions / batchLookup with 'codes' (and",
+    "'make', when given) must return exactly the keys in 'rows', each with the",
+    "description of the row named there.",
+    "",
+    "definitions: get_definitions / getDefinitions must return every row the",
+    "database holds for the code, the GENERIC one first and then the makes in",
+    "order. 'includes' lists manufacturer keys that must be among them; an",
+    "empty list means no rows at all."
   ],
   "lookup": [
     {"name": "make key as stored", "code": "P1690", "make": "CHEVY", "row": "CHEVY"},
@@ -45,6 +50,15 @@
     {"name": "empty make counts as no make", "code": "P0420", "make": "", "row": "GENERIC"},
     {"name": "blank make counts as no make", "code": "P0420", "make": "   ", "row": "GENERIC"},
 
+    {"name": "no make: a code with no standard row gives nothing, not the first make's meaning",
+     "code": "P1690", "make": null, "row": null},
+    {"name": "no make, lower case: same", "code": " p1690 ", "make": null, "row": null},
+    {"name": "no make: another make-only code", "code": "P1259", "make": null, "row": null},
+    {"name": "the same code with its make", "code": "P1259", "make": "honda", "row": "HONDA"},
+    {"name": "no make: the standard row, although a make has its own", "code": "P0171", "make": null, "row": "GENERIC"},
+    {"name": "GENERIC given as the make", "code": "P0171", "make": "generic", "row": "GENERIC"},
+    {"name": "GENERIC given as the make, code with no standard row", "code": "P1690", "make": "GENERIC", "row": null},
+
     {"name": "unknown code", "code": "X9999", "make": null, "row": null},
     {"name": "unknown code with a make", "code": "X9999", "make": "FORD", "row": null},
     {"name": "empty code", "code": "", "make": null, "row": null},
@@ -66,7 +80,23 @@
     {"name": "keys are trimmed and upper-cased, unknown codes are left out",
      "codes": [" p0420 ", "P0300", "x9999", "p0171", ""],
      "rows": {"P0420": "GENERIC", "P0300": "GENERIC", "P0171": "GENERIC"}},
+    {"name": "no make: codes with no standard row are left out",
+     "codes": ["P1690", "P0300", "P1259"],
+     "rows": {"P0300": "GENERIC"}},
+    {"name": "with a make: its own rows, and standard rows for the rest",
+     "codes": ["p1690", " P0300 ", "X9999", "P0342"], "make": "chevrolet",
+     "rows": {"P1690": "CHEVY", "P0300": "GENERIC", "P0342": "CHEVY"}},
+    {"name": "with a make that has no row for the code",
+     "codes": ["P1259", "P0420"], "make": "FORD",
+     "rows": {"P0420": "GENERIC"}},
     {"name": "nothing known", "codes": ["X9999"], "rows": {}},
     {"name": "no codes", "codes": [], "rows": {}}
+  ],
+  "definitions": [
+    {"name": "a code each make defines for itself", "code": " p1690 ", "includes": ["ACURA", "CHEVY", "FORD", "GM"]},
+    {"name": "a standard code one make also defines", "code": "P0171", "includes": ["GENERIC", "BUICK"]},
+    {"name": "a standard code", "code": "p0300", "includes": ["GENERIC"]},
+    {"name": "unknown code", "code": "X9999", "includes": []},
+    {"name": "empty code", "code": "", "includes": []}
   ]
 }

@@ -24,13 +24,21 @@ interface ManufacturerCodesCase {
 interface BatchCase {
   name: string;
   codes: string[];
+  make?: string | null;
   rows: Record<string, string>;
+}
+
+interface DefinitionsCase {
+  name: string;
+  code: string;
+  includes: string[];
 }
 
 interface CaseTable {
   lookup: LookupCase[];
   manufacturer_codes: ManufacturerCodesCase[];
   batch: BatchCase[];
+  definitions: DefinitionsCase[];
 }
 
 const dbPath = path.join(__dirname, '../../data/dtc_codes.db');
@@ -123,7 +131,37 @@ describe('shared lookup cases (tests/lookup_cases.json)', () => {
       for (const [code, row] of Object.entries(c.rows)) {
         want[code] = storedDescription(code, row);
       }
-      expect(Object.fromEntries(db.batchLookup(c.codes))).toEqual(want);
+      const got =
+        c.make === undefined || c.make === null
+          ? db.batchLookup(c.codes)
+          : db.batchLookup(c.codes, c.make);
+      expect(Object.fromEntries(got)).toEqual(want);
+    });
+  });
+
+  describe('definitions', () => {
+    it.each(cases.definitions.map(c => [c.name, c] as [string, DefinitionsCase]))('%s', (_name, c) => {
+      const want = (
+        raw
+          .prepare(
+            "SELECT manufacturer, description FROM dtc_definitions WHERE code = ? AND locale = 'en' " +
+              "ORDER BY (manufacturer = 'GENERIC') DESC, manufacturer"
+          )
+          .all(c.code.trim().toUpperCase()) as { manufacturer: string; description: string }[]
+      ).map(r => [r.manufacturer, r.description]);
+
+      const definitions = db.getDefinitions(c.code);
+      const got = definitions.map(d => [d.manufacturer ?? 'GENERIC', d.description]);
+      expect(got).toEqual(want);
+      expect(definitions.every(d => d.isGeneric === (d.manufacturer === null))).toBe(true);
+
+      const makes = got.map(([make]) => make);
+      if (c.includes.length === 0) {
+        expect(got).toEqual([]);
+      }
+      for (const make of c.includes) {
+        expect(makes).toContain(make);
+      }
     });
   });
 });

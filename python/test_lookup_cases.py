@@ -79,10 +79,35 @@ def _check_manufacturer_codes(db, conn, case):
 
 
 def _check_batch(db, conn, case):
-    label = f"{case['name']}: batch_lookup({case['codes']!r})"
+    make = case.get("make")
+    label = f"{case['name']}: batch_lookup({case['codes']!r}, {make!r})"
     want = {code: _stored_description(conn, code, row) for code, row in case["rows"].items()}
-    got = db.batch_lookup(case["codes"])
+    got = db.batch_lookup(case["codes"], make) if make is not None else db.batch_lookup(case["codes"])
     assert got == want, f"{label} should be {want!r}, got {got!r}"
+
+
+def _check_definitions(db, conn, case):
+    code, includes = case["code"], case["includes"]
+    label = f"{case['name']}: get_definitions({code!r})"
+    want = [
+        tuple(r)
+        for r in conn.execute(
+            "SELECT manufacturer, description FROM dtc_definitions "
+            "WHERE code = ? AND locale = 'en' "
+            "ORDER BY (manufacturer = 'GENERIC') DESC, manufacturer",
+            (code.strip().upper(),),
+        )
+    ]
+    got = [(dtc.manufacturer or "GENERIC", dtc.description) for dtc in db.get_definitions(code)]
+    assert got == want, f"{label} should be the {len(want)} rows in the database, got {got!r}"
+    assert all(dtc.is_generic == (dtc.manufacturer is None) for dtc in db.get_definitions(code)), \
+        f"{label}: is_generic does not match the manufacturer"
+
+    makes = [make for make, _ in got]
+    if not includes:
+        assert got == [], f"{label} should be empty, got {got!r}"
+    for make in includes:
+        assert make in makes, f"{label} should include {make}, got {makes!r}"
 
 
 def run_lookup_cases(db_path=DB_PATH, cases_path=CASES_PATH):
@@ -101,11 +126,13 @@ def run_lookup_cases(db_path=DB_PATH, cases_path=CASES_PATH):
             _check_manufacturer_codes(db, conn, case)
         for case in cases["batch"]:
             _check_batch(db, conn, case)
+        for case in cases["definitions"]:
+            _check_definitions(db, conn, case)
     finally:
         db.close()
         conn.close()
 
-    return len(cases["lookup"]) + len(cases["manufacturer_codes"]) + len(cases["batch"])
+    return sum(len(cases[name]) for name in ("lookup", "manufacturer_codes", "batch", "definitions"))
 
 
 if __name__ == "__main__":
