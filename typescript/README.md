@@ -4,10 +4,10 @@ TypeScript wrapper for the SQLite DTC dataset in this repository.
 
 ## Dataset Snapshot (`locale='en'`)
 
-- Total definitions: `18,805`
-- Generic definitions: `9,415`
-- Manufacturer-specific definitions: `9,390`
-- Manufacturers (excluding `GENERIC`): `33`
+- Total definitions: `18,654`
+- Generic definitions: `9,342`
+- Manufacturer-specific definitions: `9,312`
+- Manufacturers (excluding `GENERIC`): `32`
 
 ## Status
 
@@ -88,13 +88,13 @@ names a VIN decoder returns are accepted next to the keys the database stores
 
 ```typescript
 {
-  totalCodes: 18805,
-  genericCodes: 9415,
-  manufacturerCodes: 9390,
-  pCodes: 14821,
-  bCodes: 1465,
-  cCodes: 985,
-  uCodes: 1534,
+  totalCodes: 18654,
+  genericCodes: 9342,
+  manufacturerCodes: 9312,
+  pCodes: 14717,
+  bCodes: 1446,
+  cCodes: 964,
+  uCodes: 1527,
   manufacturers: {
     FORD: 413,
     BMW: 250

@@ -54,10 +54,10 @@ function defaultDbPath(): string {
 /**
  * DTC Database - OBD-II Diagnostic Trouble Code Database
  *
- * Provides access to 18,805 diagnostic code definitions including:
- * - 9,415 generic SAE J2012 codes
- * - 9,390 manufacturer-specific definitions
- * - 33 manufacturer brands
+ * Provides access to 18,654 diagnostic code definitions including:
+ * - 9,342 generic SAE J2012 codes
+ * - 9,312 manufacturer-specific definitions
+ * - 32 manufacturer brands
  *
  * Features:
  * - Fast lookups (<1ms with caching)
