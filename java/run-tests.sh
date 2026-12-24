@@ -1,5 +1,5 @@
 #!/bin/sh
-# Compiles DTCDatabaseCore and runs the shared lookup cases
+# Compiles every .java file in this folder and runs the shared lookup cases
 # (tests/lookup_cases.json) against data/dtc_codes.db.
 #
 # Needs a JDK (8 or later) and the sqlite-jdbc driver. Point SQLITE_JDBC_JAR at
@@ -11,7 +11,7 @@ cd "$(dirname "$0")"
 VERSION=3.41.2.2
 SHA256=0cdab410947e04b6743df99cf1543267ddd107357d6f76948d145be590fd497d
 
-mkdir -p build/classes
+mkdir -p build
 JAR="${SQLITE_JDBC_JAR:-}"
 if [ -z "$JAR" ]; then
     JAR="build/sqlite-jdbc-$VERSION.jar"
@@ -36,6 +36,9 @@ if [ ! -f "$JAR" ]; then
     exit 1
 fi
 
-javac -d build/classes DTCDatabaseCore.java LookupCasesTest.java
+# Every .java file here must compile under its own name.
+rm -rf build/classes
+mkdir -p build/classes
+javac -d build/classes ./*.java
 java -cp "build/classes:$JAR" com.dtcdatabase.LookupCasesTest \
     ../data/dtc_codes.db ../tests/lookup_cases.json
