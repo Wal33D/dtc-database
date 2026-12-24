@@ -35,27 +35,11 @@ P1391 - Intermittent Loss of CMP Or CKP
 P1398 - PCM Is Unable To Learn The Crankshaft Position Sensor's Signal
 P1399 - Wait To Start Lamp Circuit Open Or Shorted
 P1403 - Loss Of 5 Volts To EGR Sensor
-P1404 - Exhaust Gas Recirculation System Valve 2
-P1405 - Exhaust Gas Recirculation System Valve 3
-P1406 - EGR Valve Pintle Position Circuit
-P1407 - EGR Air Intrusion In Exhaust Supply To EGR Valve
-P1408 - Intake Manifold Pressure Sensor Circuit
-P1409 - EGR Vacuum System Leak
-P1410 - Fuel Tank Pressure System
-P1415 - Secondary Air Injection AIR System
-P1416 - AIR System Bank 1
-P1418 - Secondary Air Injection System Relay A Control Circuit High
-P1420 - Intake Air Low Pressure Switch Circuit Low Voltage
-P1421 - Intake Air Low Pressure Switch Circuit High Voltage
-P1423 - Intake Air High Pressure Switch Circuit High Voltage
-P1431 - Fuel Level Sensor 2 Performance
-P1432 - Fuel Level Sensor 2 Circuit Low Voltage
-P1433 - Fuel Level Sensor 2 Circuit High Voltage
-P1441 - Evaporative Emission EVAP System Flow During Non-Purge
-P1442 - EVAP Vacuum Switch High Voltage During Ignition On
-P1450 - Barometric Pressure Sensor Circuit
-P1451 - Barometric Pressure Sensor Performance
-P1460 - Cooling Fan Control System
+P1475 - Auxiliary 5 Volt Output Too High
+P1476 - Too Little Secondary Air
+P1477 - Too Much Secondary Air
+P1478 - Battery Temp Sensor Voltage Out Of Limit
+P1479 - Transmission Fan Relay Circuit Open Or Shorted
 P1480 - PCV Solenoid Valve Open Or Shorted
 P1481 - EATX RPM pulse generator signal for misfire detection
 P1482 - Catalyst Temperature Sensor Circuit Shorted Low
