@@ -8,6 +8,7 @@ import contextlib
 import io
 import os
 import re
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -344,7 +345,7 @@ def build_from_lines(files):
         db_path = os.path.join(tmp, 'dtc_codes.db')
         try:
             with contextlib.redirect_stdout(io.StringIO()):
-                build_database.build_database(db_path=db_path, source_dir=source_dir)
+                build_database.build_database(db_path=db_path, source_dir=source_dir, every_file=False)
         except build_database.BuildError as error:
             if os.path.exists(db_path):
                 return "a database was written despite the error"
@@ -454,6 +455,54 @@ def test_file_names():
             print(f"  ✗ FAIL: build_database.py refused {name}: {error}")
             return False
     print("  ✓ PASS: The build fails on a file name that is not <make>_codes.txt of a known make")
+    return True
+
+
+def test_missing_files():
+    """Every known make has a source file with codes in it, or the build stops"""
+    print("\n=== Testing Missing Source Files ===\n")
+    print("Test 21: Checking the builder refuses a source folder with a file missing or empty...")
+
+    def rename(name, new_name):
+        return lambda folder: os.rename(os.path.join(folder, name), os.path.join(folder, new_name))
+
+    def write(name, text):
+        def change(folder):
+            with open(os.path.join(folder, name), 'w', encoding='utf-8') as f:
+                f.write(text)
+        return change
+
+    cases = [
+        ('a make file is missing', lambda folder: os.remove(os.path.join(folder, 'ford_codes.txt')), ['ford_codes.txt']),
+        ('a generic file is missing', lambda folder: os.remove(os.path.join(folder, 'u_codes.txt')), ['u_codes.txt']),
+        ('the ending is in upper case', rename('ford_codes.txt', 'ford_codes.TXT'), ['ford_codes.txt']),
+        ('the ending is .text', rename('ford_codes.txt', 'ford_codes.text'), ['ford_codes.txt']),
+        ('a file is empty', write('kia_codes.txt', ''), ['kia_codes.txt']),
+        ('a file holds blank lines only', write('b_codes.txt', '\n  \n'), ['b_codes.txt']),
+        ('there is no source folder', shutil.rmtree, ['p_codes.txt', 'ford_codes.txt', 'volkswagen_codes.txt']),
+    ]
+    for name, change, named in cases:
+        with tempfile.TemporaryDirectory() as tmp:
+            source_dir = os.path.join(tmp, 'source-data')
+            shutil.copytree(str(build_database.SOURCE_DIR), source_dir)
+            change(source_dir)
+            db_path = os.path.join(tmp, 'dtc_codes.db')
+            with open(db_path, 'wb') as f:
+                f.write(b'the database before')
+            error = None
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    build_database.build_database(db_path=db_path, source_dir=source_dir)
+            except build_database.BuildError as raised:
+                error = str(raised)
+            if error is None or any(f'{file_name}: missing' not in error for file_name in named):
+                print(f"  ✗ FAIL: build_database.py built although {name} ({error})")
+                return False
+            with open(db_path, 'rb') as f:
+                if f.read() != b'the database before':
+                    print(f"  ✗ FAIL: the database was replaced although {name}")
+                    return False
+    print("  ✓ PASS: The build fails when a known make or a generic list has no codes, and replaces nothing")
     return True
 
 
@@ -772,6 +821,7 @@ if __name__ == '__main__':
         test_generic_ranges,
         test_generic_overrides,
         test_file_names,
+        test_missing_files,
         test_duplicates,
         test_single_builder,
         test_quoted_counts,

@@ -1,5 +1,12 @@
 # Release Notes
 
+## 2026-12-26 - Closed Databases, Pasted Spaces and Missing Source Files
+
+### Fixed
+
+- `python3 build_database.py` stops when the source file of a known make or a generic list is missing or empty, and leaves
+  the databases as they were. It used to build without those rows and replace both shipped files.
+
 ## 2026-12-26 - Spelling, Build Checks and Documents
 
 ### Fixed
