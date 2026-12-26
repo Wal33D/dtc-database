@@ -24,11 +24,16 @@ Values below are from `data/dtc_codes.db` (`locale='en'`):
 | Unique DTC codes | 12,122 |
 | Generic OBD-II definitions | 9,341 |
 | Manufacturer-specific definitions | 9,314 |
-| Manufacturers (excluding `GENERIC`) | 32 |
+| Manufacturers | 31 |
+| Definitions in the mixed list `OTHER` | 2,620 |
 | Powertrain (`P`) | 14,719 |
 | Body (`B`) | 1,445 |
 | Chassis (`C`) | 964 |
 | Network (`U`) | 1,527 |
+
+The manufacturer-specific definitions are those of 31 makes and of one mixed list, stored as the manufacturer `OTHER`:
+codes whose make is not recorded. All body, chassis and network codes that are not generic are in that list, so asking
+for one with a make finds nothing. See [The mixed list `OTHER`](docs/API.md#the-mixed-list-other).
 
 ## Sister Projects
 
@@ -160,7 +165,7 @@ dtc-database/
 
 ## Contributing
 
-1. Add/modify entries in `data/source-data/*.txt` (`CODE - Description` format)
+1. Add/modify entries in `data/source-data/*.txt` (`CODE - Description` format). For a new make, name the file `<make>_codes.txt` and add the make to `KNOWN_MAKES` in `build_database.py`
 2. Rebuild database with `python3 build_database.py`
 3. Run validation:
    - `python3 test.py`

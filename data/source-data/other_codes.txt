@@ -143,7 +143,7 @@ P1256 - Pedal Correlation PDS1 and HPDS
 P1257 - Pedal Correlation PDS2 and HPDS
 P1258 - Pedal Correlation PDS1 and PDS2
 P1259 - Immobilizer to PCM Signal Error
-P1260 - THEFT Detected, Vehicle Immobilzed
+P1260 - THEFT Detected, Vehicle Immobilized
 P1261 - Cylinder #1 High To Low Side Short
 P1262 - Cylinder #2 High To Low Side Short
 P1263 - Cylinder #3 High To Low Side Short
@@ -339,7 +339,7 @@ P1495 - TCSPL Solenoid Circuit Malfunction
 P1500 - Vehicle Speed Sensor Intermittent
 P1501 - Vehicle Speed Sensor Out Of Self Test Range
 P1502 - Vehicle Speed Sensor Intermittent Malfunction
-P1503 - Auxillary Speed Sensor Fault
+P1503 - Auxiliary Speed Sensor Fault
 P1504 - Idle Air Control Circuit Malfunction
 P1505 - Idle Air Control System At Adaptive Clip
 P1506 - Idle Air Control Overspeed Error
@@ -406,7 +406,7 @@ P1600 - Loss of KAM Power; Open Circuit
 P1601 - ECM/TCM Serial Communication Error
 P1602 - Immobilizer/ECM Communication Error
 P1603 - EEPROM Malfunction
-P1604 - Code Word Unregestered
+P1604 - Code Word Unregistered
 P1605 - Keep Alive Memory Test Failure
 P1606 - ECM Control Relay O/P Circuit Malfunction
 P1607 - MIL O/P Circuit Malfunction
@@ -517,7 +517,7 @@ P1739 - Slip Solenoid System
 P1740 - Torque Converter Clutch Inductive Signature Malfunction
 P1741 - Torque Converter Clutch Control Error
 P1742 - Torque Converter Clutch Solenoid Failed On
-P1743 - Torque Converter Clutch Solenoid Failied On
+P1743 - Torque Converter Clutch Solenoid Failed On
 P1744 - Torque Converter Clutch System Performance
 P1745 - Line Pressure Solenoid System
 P1746 - Pressure Control Solenoid "A" Open Circuit
@@ -738,7 +738,7 @@ C1177 - Park Brake Actuator Assembly Switch Released Circuit Failure
 C1178 - Speed Wheel Sensor LR Coherency Fault
 C1179 - Speed Control Actuator Assembly Cable Slack Failure
 C1180 - Park Brake Valve Solenoid #1 Sense Input Circuit Failure
-C1181 - Park Brake Valve Solenoid #1 Sense Input Circuit Short to Gound
+C1181 - Park Brake Valve Solenoid #1 Sense Input Circuit Short to Ground
 C1182 - Park Lamp Flash Relay Circuit Failure
 C1183 - Park Lamp Flash Relay Circuit Short to Battery
 C1184 - ABS System Is Not Operational
@@ -935,7 +935,7 @@ C1513 - Left rear Wheel Pressure Reduction Performance Problem
 C1699 - Left Rear Sensor Circuit Short to Vbat
 C1700 - Left Rear Sensor Circuit Failure
 C1701 - Left Rear Sensor Circuit Fault
-C1702 - RightRear Sensor Circuit Short to Vbat
+C1702 - Right Rear Sensor Circuit Short to Vbat
 C1703 - Right Rear Sensor Circuit Failure
 C1704 - Right Rear Sensor Circuit Fault
 C1705 - Left Rear Center Sensor Circuit Short to Vbat
@@ -1218,9 +1218,9 @@ B1261 - Solar Radiation Sensor Circuit Short To Ground
 B1262 - Servo Motor Defrost Circuit Failure
 B1263 - Servo Motor Vent Circuit Failure
 B1264 - Servo Motor Foot Circuit Failure
-B1265 - Servo Motor Coolair Bypass Circuit Failure
-B1266 - Servo Motor Airintake Left Circuit Failure
-B1267 - Servo Motor Airintake Right Circuit Failure
+B1265 - Servo Motor Cool Air Bypass Circuit Failure
+B1266 - Servo Motor Air Intake Left Circuit Failure
+B1267 - Servo Motor Air Intake Right Circuit Failure
 B1268 - Servo Motor Potentiometer Defrost Circuit Failure
 B1269 - Servo Motor Potentiometer Defrost Circuit Open
 B1270 - Servo Motor Potentiometer Defrost Circuit Short To Battery
@@ -1233,18 +1233,18 @@ B1276 - Servo Motor Potentiometer Foot Circuit Failure
 B1277 - Servo Motor Potentiometer Foot Circuit Open
 B1278 - Servo Motor Potentiometer Foot Circuit Short To Battery
 B1279 - Servo Motor Potentiometer Foot Circuit Short To Ground
-B1280 - Servo Motor Potentiometer Coolair Circuit Failure
-B1281 - Servo Motor Potentiometer Coolair Circuit Open
-B1282 - Servo Motor Potentiometer Coolair Circuit Short To Battery
-B1283 - Servo Motor Potentiometer Coolair Circuit Short To Ground
-B1284 - Servo Motor Potentiometer Airintake Left Circuit Failure
-B1285 - Servo Motor Potentiometer Airintake Left Circuit Open
-B1286 - Servo Motor Potentiometer Airintake Left Circuit Short To Battery
-B1287 - Servo Motor Potentiometer Airintake Left Circuit Short To Ground
-B1288 - Servo Motor Potentiometer Airintake Right Circuit Failure
-B1289 - Servo Motor Potentiometer Airintake Right Circuit Open
-B1290 - Servo Motor Potentiometer Airintake Right Circuit Short To Battery
-B1291 - Servo Motor Potentiometer Airintake Right Circuit Short To Ground
+B1280 - Servo Motor Potentiometer Cool Air Circuit Failure
+B1281 - Servo Motor Potentiometer Cool Air Circuit Open
+B1282 - Servo Motor Potentiometer Cool Air Circuit Short To Battery
+B1283 - Servo Motor Potentiometer Cool Air Circuit Short To Ground
+B1284 - Servo Motor Potentiometer Air Intake Left Circuit Failure
+B1285 - Servo Motor Potentiometer Air Intake Left Circuit Open
+B1286 - Servo Motor Potentiometer Air Intake Left Circuit Short To Battery
+B1287 - Servo Motor Potentiometer Air Intake Left Circuit Short To Ground
+B1288 - Servo Motor Potentiometer Air Intake Right Circuit Failure
+B1289 - Servo Motor Potentiometer Air Intake Right Circuit Open
+B1290 - Servo Motor Potentiometer Air Intake Right Circuit Short To Battery
+B1291 - Servo Motor Potentiometer Air Intake Right Circuit Short To Ground
 B1292 - Battery Power Relay Circuit Failure
 B1293 - Battery Power Relay Circuit Open
 B1294 - Battery Power Relay Circuit Short To Battery
@@ -2039,7 +2039,7 @@ B2197 - TV Module Error
 B2198 - TrafficMaster Module Error
 B2199 - VICS Module Error
 B2200 - No Communication to TV Module (No Fitting of TV)
-B2201 - No Communication With Traffic MasterModule
+B2201 - No Communication With TrafficMaster Module
 B2202 - No Communication to VICS Module (No Fitting of VICS)
 B2203 - CD-ROM Error
 B2204 - GPS Antenna Connection Open or Short
@@ -2085,7 +2085,7 @@ B2248 - Heated Windshield Relay Coil Circuit Failure
 B2249 - Head Lamp Relay Coil Short to Battery
 B2250 - All Doors Unlock Relay Circuit Failure
 B2251 - Parklamp Output Relay Driver Circuit Failure
-B2252 - Parklamp Output Relay Dirver Short to Battery
+B2252 - Parklamp Output Relay Driver Short to Battery
 B2300 - Seat Driver Memory Position Error
 B2301 - Seat Passenger Memory Position Error
 B2302 - Seat Headrest Feedback Potentiometer Circuit Failure

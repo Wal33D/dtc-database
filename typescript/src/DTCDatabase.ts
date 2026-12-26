@@ -62,7 +62,7 @@ function defaultDbPath(): string {
  * Provides access to 18,655 diagnostic code definitions including:
  * - 9,341 generic SAE J2012 codes
  * - 9,314 manufacturer-specific definitions
- * - 32 manufacturer brands
+ * - 31 manufacturer brands and a mixed list (OTHER) of codes whose make is not recorded
  *
  * Features:
  * - Fast lookups (<1ms with caching)

@@ -1,5 +1,5 @@
 P1250 - EFE Heater Circuit Fault
-P1408 - Maniforld Differential Pressure Sensor Circuit Fault
+P1408 - Manifold Differential Pressure Sensor Circuit Fault
 P1410 - Fuel Tank Pressure Control Solenoid Circuit Fault
 P1450 - Barometric Pressure Sensor Too Low Or Too High
 P1451 - Barometric Pressure Sensor Performance

@@ -171,7 +171,7 @@ P1450 - Barometric Pressure Sensor Circuit
 P1451 - Barometric Pressure Sensor Performance
 P1460 - Cooling Fan Control System
 P1480 - Cooling Fan 1 Control Circuit High
-P1483 - Engine Coolilng System Performance
+P1483 - Engine Cooling System Performance
 P1500 - Starter Signal Circuit
 P1501 - Vehicle Speed Sensor Circuit Intermittent
 P1502 - Theft Deterrent System No Password Received
@@ -198,7 +198,7 @@ P1527 - Transmission Range Pressure Switch Comparison
 P1528 - Governor
 P1529 - Heated Windshield Request Problem
 P1530 - Ignition Timing Adjustment Switch Circuit
-P1531 - A/C Low Side Temerature Sensor Fault
+P1531 - A/C Low Side Temperature Sensor Fault
 P1532 - A/C Evaporator Temperature Sensor Circuit Low Voltage
 P1533 - A/C Evaporator Temperature Sensor Circuit High Voltage
 P1534 - A/C High Side Temperature Sensor Low Voltage

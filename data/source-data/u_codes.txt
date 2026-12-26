@@ -202,11 +202,11 @@ U0157 - Lost Communication With Information Center B
 U0158 - Lost Communication With Head Up Display
 U0159 - Lost Communication With Parking Assist Control Module A
 U015A - Lost Communication With Anti-Lock Brake System (ABS) Control Module B
-U015B - Lost Communication With Power Steering Control Module “B”
+U015B - Lost Communication With Power Steering Control Module "B"
 U015C - Lost Communication With Automated Driving System Control Module A
 U015D - Lost Communication With Automated Driving System Control Module B
-U015E - Lost Communication With Automated Driving System Interface Module “A”
-U015F - Lost Communication With Automated Driving System Interface Module “B
+U015E - Lost Communication With Automated Driving System Interface Module "A"
+U015F - Lost Communication With Automated Driving System Interface Module "B"
 U0160 - Lost Communication With Audible Alert Control Module
 U0161 - Lost Communication With Compass Module
 U0162 - Lost Communication With Navigation Display Module
@@ -287,9 +287,9 @@ U01B3 - Lost Communication With Brake Blending Actuator
 U01B4 - Lost Communication With Brake System Control Module B
 U01B5 - Lost Communication With Catalyst Heater Control Module
 U01B6 - Lost Communication With Fuel Heater Control Module
-U01B7 - Lost Communication With Switch Input Module “A”
-U01B8 - Lost Communication With Switch Input Module “B”
-U01B9 - Lost Communication With Switch Input Module “C”
+U01B7 - Lost Communication With Switch Input Module "A"
+U01B8 - Lost Communication With Switch Input Module "B"
+U01B9 - Lost Communication With Switch Input Module "C"
 U01BA - Lost Communication With Park Lock/Pawl Control Module
 U01BB - Lost Communication With Battery Charger Control Module B
 U01BC - Lost Communication With Charge Air Cooler Coolant Pump B
@@ -306,7 +306,7 @@ U0206 - Lost Communication With Folding Top Control Module
 U0207 - Lost Communication With Moveable Roof Control Module A
 U0208 - Lost Communication With Seat Control Module A
 U0209 - Lost Communication With Seat Control Module B
-U020A - Lost Communication With Moveable Roof Control Module “B”
+U020A - Lost Communication With Moveable Roof Control Module "B"
 U020B - Lost Communication With Door Control Module H
 U020C - Lost Communication With Wireless Accessory Charging Module A
 U020D - Lost Communication With Wireless Accessory Charging Module B
@@ -398,10 +398,10 @@ U026F - Lost Communication With Image Processing Sensor K
 U0270 - Lost Communication With Image Processing Sensor L
 U0271 - Lost Communication With Seat Control Switch Module C
 U0272 - Lost Communication With Seat Control Switch Module D
-U0273 - Lost Communication With Lighting Driver Control Module “A”
-U0274 - Lost Communication With Lighting Driver Control Module “B”
-U0275 - Lost Communication With Lighting Driver Control Module “C”
-U0276 - Lost Communication With Lighting Driver Control Module “D”
+U0273 - Lost Communication With Lighting Driver Control Module "A"
+U0274 - Lost Communication With Lighting Driver Control Module "B"
+U0275 - Lost Communication With Lighting Driver Control Module "C"
+U0276 - Lost Communication With Lighting Driver Control Module "D"
 U0277 - Lost Communication With Seat Control Module K
 U0278 - Lost Communication With Seat Control Module L
 U0279 - Lost Communication with Haptic Control Module
@@ -640,11 +640,11 @@ U0458 - Invalid Data Received From Information Center B
 U0459 - Invalid Data Received From Head Up Display
 U045A - Invalid Data Received From Parking Assist Control Module A
 U045B - Invalid Data Received From Anti-Lock Brake System (ABS) Control Module B
-U045C - Invalid Data Received From Power Steering Control Module “B”
+U045C - Invalid Data Received From Power Steering Control Module "B"
 U045D - Invalid Data Received From Automated Driving System Control Module A
 U045E - Invalid Data Received From Automated Driving System Control Module B
-U045F - Invalid Data Received From Automated Driving System Interface Module “A”
-U0460 - Invalid Data Received From Automated Driving System Interface Module “B”
+U045F - Invalid Data Received From Automated Driving System Interface Module "A"
+U0460 - Invalid Data Received From Automated Driving System Interface Module "B"
 U0461 - Invalid Data Received From Audible Alert Control Module
 U0462 - Invalid Data Received From Compass Module
 U0463 - Invalid Data Received From Navigation Display Module
@@ -724,9 +724,9 @@ U04B3 - Invalid Data Received From Planetary Gear Set Control Module
 U04B4 - Invalid Data Received From Brake Blending Actuator
 U04B5 - Invalid Data Received from Brake System Control Module B
 U04B6 - Invalid Data Received From Catalyst Heater Control Module
-U04BA - Invalid Data Received from Switch Input Module “A”
-U04BB - Invalid Data Received from Switch Input Module “B”
-U04BC - Invalid Data Received from Switch Input Module “C”
+U04BA - Invalid Data Received from Switch Input Module "A"
+U04BB - Invalid Data Received from Switch Input Module "B"
+U04BC - Invalid Data Received from Switch Input Module "C"
 U04BD - Invalid Data Received From Park Lock/Pawl Control Module
 U04BE - Invalid Data Received From Battery Charger Control Module B
 U04BF - Invalid Data Received from Drive Motor A Clutch Actuator
@@ -741,7 +741,7 @@ U0507 - Invalid Data Received From Folding Top Control Module
 U0508 - Invalid Data Received From Moveable Roof Control Module A
 U0509 - Invalid Data Received From Seat Control Module A
 U050A - Invalid Data Received From Seat Control Module B
-U050B - Invalid Data Received From Moveable Roof Control Module “B”
+U050B - Invalid Data Received From Moveable Roof Control Module "B"
 U050C - Invalid Data Received From Door Control Module H
 U050D - Invalid Data Received From Wireless Accessory Charging Module A
 U050E - Invalid Data Received From Wireless Accessory Charging Module B
@@ -831,10 +831,10 @@ U0570 - Invalid Data Received From Image Processing Sensor K
 U0571 - Invalid Data Received From Image Processing Sensor L
 U0572 - Invalid Data Received from Vehicle Motion Control Module A
 U0573 - Invalid Data Received from Vehicle Motion Control Module B
-U0574 - Invalid Data Received From Lighting Driver Control Module “A”
-U0575 - Invalid Data Received From Lighting Driver Control Module “B”
-U0576 - Invalid Data Received From Lighting Driver Control Module “C”
-U0577 - Invalid Data Received From Lighting Driver Control Module “D”
+U0574 - Invalid Data Received From Lighting Driver Control Module "A"
+U0575 - Invalid Data Received From Lighting Driver Control Module "B"
+U0576 - Invalid Data Received From Lighting Driver Control Module "C"
+U0577 - Invalid Data Received From Lighting Driver Control Module "D"
 U0578 - Invalid Data Received From Seat Module K
 U0579 - Invalid Data Received From Seat Module L
 U057B - Invalid Data Received From Battery Charger Control Module C
@@ -926,17 +926,17 @@ U061F - Lost Communication With Exhaust Gas Temperature Sensor Bank 1 Sensor 1
 U0620 - Lost Communication With Exhaust Gas Temperature Sensor Bank 1 Sensor 2
 U0621 - Lost Communication With Exhaust Gas Temperature Sensor Bank 2 Sensor 1
 U0622 - Lost Communication With Exhaust Gas Temperature Sensor Bank 2 Sensor 2
-U0623 - Lost Communication With Coolant Pump “A”
-U0624 - Lost Communication With Coolant Pump “B”
+U0623 - Lost Communication With Coolant Pump "A"
+U0624 - Lost Communication With Coolant Pump "B"
 U0625 - Lost Communication With Fuel Rail Pressure Sensor Bank 1
-U0626 - Lost Communication With A/C Refrigerant Pressure Sensor “A”
-U0627 - Lost Communication With A/C Refrigerant Temperature Sensor “A”
-U0628 - Lost Communication With A/C Refrigerant Pressure Sensor “B”
-U0629 - Lost Communication With A/C Refrigerant Temperature Sensor “B”
-U062A - Lost Communication With A/C Refrigerant Distribution Valve Actuator “A”
-U062B - Lost Communication With A/C Refrigerant Distribution Valve Actuator “B”
-U062C - Lost Communication With A/C Refrigerant Distribution Valve Actuator “C”
-U062D - Lost Communication With A/C Refrigerant Distribution Valve Actuator “D”
+U0626 - Lost Communication With A/C Refrigerant Pressure Sensor "A"
+U0627 - Lost Communication With A/C Refrigerant Temperature Sensor "A"
+U0628 - Lost Communication With A/C Refrigerant Pressure Sensor "B"
+U0629 - Lost Communication With A/C Refrigerant Temperature Sensor "B"
+U062A - Lost Communication With A/C Refrigerant Distribution Valve Actuator "A"
+U062B - Lost Communication With A/C Refrigerant Distribution Valve Actuator "B"
+U062C - Lost Communication With A/C Refrigerant Distribution Valve Actuator "C"
+U062D - Lost Communication With A/C Refrigerant Distribution Valve Actuator "D"
 U062E - Lost Communication With A/C Refrigerant Expansion Valve Actuator
 U062F - Lost Communication With Coolant Pump C
 U0630 - Lost Communication With Engine Coolant Temperature Sensor 4
@@ -1043,8 +1043,8 @@ U0694 - Lost Communication With Hybrid/EV Battery Pack Coolant Pump A
 U0695 - Lost Communication With Hybrid/EV Battery Pack Coolant Pump B
 U0696 - Lost Communication With Particulate Filter Pressure Sensor C
 U0697 - Lost Communication With Particulate Filter Pressure Sensor D
-U0698 - Lost Communication with Coolant Pump “E”
-U0699 - Lost Communication with Coolant Pump “F”
+U0698 - Lost Communication with Coolant Pump "E"
+U0699 - Lost Communication with Coolant Pump "F"
 U069A - Lost Communication With Exhaust Gas Temperature Sensor Bank 1 Sensor 3
 U069B - Lost Communication With Exhaust Gas Temperature Sensor Bank 1 Sensor 4
 U069C - Lost Communication With Exhaust Gas Temperature Sensor Bank 2 Sensor 3

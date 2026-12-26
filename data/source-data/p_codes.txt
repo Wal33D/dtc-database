@@ -812,7 +812,7 @@ P032B - Knock/Combustion Vibration Sensor C Circuit Range/Performance
 P032C - Knock/Combustion Vibration Sensor C Circuit Low
 P032D - Knock/Combustion Vibration Sensor C Circuit High
 P032E - Knock/Combustion Vibration Sensor C Circuit Intermittent
-P032F - Combustion Engine Producing Insufficent Torque
+P032F - Combustion Engine Producing Insufficient Torque
 P0330 - Knock/Combustion Vibration Sensor B Circuit
 P0331 - Knock/Combustion Vibration Sensor B Circuit Range/Performance
 P0332 - Knock/Combustion Vibration Sensor B Circuit Low
@@ -3174,7 +3174,7 @@ P0CEB - Hybrid/EV Electronics Coolant Pump A Control Circuit Low
 P0CEC - Hybrid/EV Electronics Coolant Pump A Control Circuit High
 P0CED - Hybrid/EV Electronics Coolant Pump A Enable Circuit
 P0CEE - Hybrid/EV Electronics Coolant Temperature Sensor A Circuit
-P0CEF - Hybrid/EV Electronics Coolant Temperature Sensor A Circuit Range/Perfomance
+P0CEF - Hybrid/EV Electronics Coolant Temperature Sensor A Circuit Range/Performance
 P0CF0 - Hybrid/EV Electronics Coolant Temperature Sensor A Circuit Low
 P0CF1 - Hybrid/EV Electronics Coolant Temperature Sensor A Circuit High
 P0CF2 - Hybrid/EV Electronics Coolant Temperature Sensor A Circuit Intermittent/Erratic
@@ -3236,11 +3236,11 @@ P0D29 - Battery Charger Input Current Too Low
 P0D2A - Battery Charger Input Current Too High
 P0D2B - Control Pilot Indicator Control Circuit/Open
 P0D2C - Charge Status Indicator A Control Circuit/Open
-P0D2D - Drive Motor A Inverter Voltage Sensor A” Circuit
-P0D2E - Drive Motor A Inverter Voltage Sensor A” Circuit Range/Performance
-P0D2F - Drive Motor A Inverter Voltage Sensor A” Circuit Low
-P0D30 - Drive Motor A Inverter Voltage Sensor A” Circuit High
-P0D31 - Drive Motor A Inverter Voltage Sensor A” Circuit Intermittent/Erratic
+P0D2D - Drive Motor A Inverter Voltage Sensor "A" Circuit
+P0D2E - Drive Motor A Inverter Voltage Sensor "A" Circuit Range/Performance
+P0D2F - Drive Motor A Inverter Voltage Sensor "A" Circuit Low
+P0D30 - Drive Motor A Inverter Voltage Sensor "A" Circuit High
+P0D31 - Drive Motor A Inverter Voltage Sensor "A" Circuit Intermittent/Erratic
 P0D32 - DC/DC Converter A Over Temperature
 P0D33 - DC/DC Converter Current High
 P0D34 - Hybrid/EV Battery System Current
@@ -3307,7 +3307,7 @@ P0D70 - A/C Compressor Control Module Internal Temperature Sensor A Circuit
 P0D71 - A/C Compressor Control Module Internal Temperature Sensor A Performance
 P0D72 - A/C Compressor Control Module Internal Temperature Sensor A Circuit High
 P0D73 - A/C Compressor Control Module Internal Temperature Sensor A Circuit Low
-P0D74 - A/C Compressor Control Module InternalTemperature Sensor A Circuit Intermittent/Erratic
+P0D74 - A/C Compressor Control Module Internal Temperature Sensor A Circuit Intermittent/Erratic
 P0D75 - A/C Compressor Control Module Output Driver Temperature Sensor Circuit
 P0D76 - A/C Compressor Control Module Output Driver Temperature Sensor Performance
 P0D77 - A/C Compressor Control Module Output Driver Temperature Sensor Circuit High
@@ -3354,11 +3354,11 @@ P0D9F - Battery Charger A Coupler Lock Position Sensor Circuit Range/Performance
 P0DA0 - Battery Charger A Coupler Lock Position Sensor Circuit Low
 P0DA1 - Battery Charger A Coupler Lock Position Sensor Circuit High
 P0DA2 - Battery Charger A Coupler Lock Position Sensor Circuit Intermittent/Erratic
-P0DA3 - Drive Motor B Inverter Voltage Sensor A” Circuit
-P0DA4 - Drive Motor B Inverter Voltage Sensor A” Circuit Range/Performance
-P0DA5 - Drive Motor B Inverter Voltage Sensor A” Circuit Low
-P0DA6 - Drive Motor B Inverter Voltage Sensor A” Circuit High
-P0DA7 - Drive Motor B Inverter Voltage Sensor A” Circuit Intermittent/Erratic
+P0DA3 - Drive Motor B Inverter Voltage Sensor "A" Circuit
+P0DA4 - Drive Motor B Inverter Voltage Sensor "A" Circuit Range/Performance
+P0DA5 - Drive Motor B Inverter Voltage Sensor "A" Circuit Low
+P0DA6 - Drive Motor B Inverter Voltage Sensor "A" Circuit High
+P0DA7 - Drive Motor B Inverter Voltage Sensor "A" Circuit Intermittent/Erratic
 P0DA8 - Hybrid/EV Battery Voltage/Drive Motor A Inverter Voltage Correlation
 P0DA9 - Hybrid/EV Battery Voltage/Drive Motor B Inverter Voltage Correlation
 P0DAA - Battery Charging System Isolation Fault
@@ -3501,7 +3501,7 @@ P0E32 - DC/DC Converter Voltage Sensor A Range/Performance
 P0E33 - DC/DC Converter Voltage Sensor A Low
 P0E34 - DC/DC Converter Voltage Sensor A High
 P0E35 - DC/DC Converter Voltage Sensor A Intermittent/Erratic
-P0E36 - DC/DC Converter Voltage Sensor BCircuit
+P0E36 - DC/DC Converter Voltage Sensor B Circuit
 P0E37 - DC/DC Converter Voltage Sensor B Range/Performance
 P0E38 - DC/DC Converter Voltage Sensor B Low
 P0E39 - DC/DC Converter Voltage Sensor B High
@@ -3587,16 +3587,16 @@ P0E88 - Battery Charger B Input Current Too Low
 P0E89 - Battery Charger B Input Current Too High
 P0E8A - Battery Charger B Input Current Sensor Circuit
 P0E8B - Battery Charger B Input Voltage Sensor Circuit
-P0E8C - Drive Motor A Inverter Voltage Sensor B” Circuit
-P0E8D - Drive Motor A Inverter Voltage Sensor B” Circuit Range/Performance
-P0E8E - Drive Motor A Inverter Voltage Sensor B” Circuit Low
-P0E8F - Drive Motor A Inverter Voltage Sensor B” Circuit High
-P0E90 - Drive Motor A Inverter Voltage Sensor B” Circuit Intermittent/Erratic
-P0E91 - Drive Motor B Inverter Voltage Sensor B” Circuit
-P0E92 - Drive Motor B Inverter Voltage Sensor B” Circuit Range/Performance
-P0E93 - Drive Motor B Inverter Voltage Sensor B” Circuit Low
-P0E94 - Drive Motor B Inverter Voltage Sensor B” Circuit High
-P0E95 - Drive Motor B Inverter Voltage Sensor B” Circuit Intermittent/Erratic
+P0E8C - Drive Motor A Inverter Voltage Sensor "B" Circuit
+P0E8D - Drive Motor A Inverter Voltage Sensor "B" Circuit Range/Performance
+P0E8E - Drive Motor A Inverter Voltage Sensor "B" Circuit Low
+P0E8F - Drive Motor A Inverter Voltage Sensor "B" Circuit High
+P0E90 - Drive Motor A Inverter Voltage Sensor "B" Circuit Intermittent/Erratic
+P0E91 - Drive Motor B Inverter Voltage Sensor "B" Circuit
+P0E92 - Drive Motor B Inverter Voltage Sensor "B" Circuit Range/Performance
+P0E93 - Drive Motor B Inverter Voltage Sensor "B" Circuit Low
+P0E94 - Drive Motor B Inverter Voltage Sensor "B" Circuit High
+P0E95 - Drive Motor B Inverter Voltage Sensor "B" Circuit Intermittent/Erratic
 P0E96 - DC/DC Converter Voltage Sensor C Circuit
 P0E97 - DC/DC Converter Voltage Sensor C Circuit Range/Performance
 P0E98 - DC/DC Converter Voltage Sensor C Circuit Low
@@ -3633,7 +3633,7 @@ P0EB6 - A/C Compressor Motor Phase V Current Sensor Circuit Low
 P0EB7 - A/C Compressor Motor Phase V Current Sensor Range/Performance
 P0EB8 - A/C Compressor Motor Phase W Current Sensor Circuit High
 P0EB9 - A/C Compressor Motor Phase W Current Sensor Circuit Low
-P0EBA - A/C Compressor Motor Phase W Current Sensor Range/Performace
+P0EBA - A/C Compressor Motor Phase W Current Sensor Range/Performance
 P0EBB - A/C Compressor Motor Phase V Current Sensor Circuit
 P0EBC - A/C Refrigerant Temperature Sensor A Circuit
 P0EBD - A/C Refrigerant Temperature Sensor A Circuit High
@@ -5285,7 +5285,7 @@ P262B - Control Module Power Off Timer Performance
 P262C - Sensor Reference Voltage G Circuit/Open
 P262D - Sensor Reference Voltage G Circuit Low
 P262E - Sensor Reference Voltage G Circuit High
-P262F - Sensor Reference Voltage G Circuit Range/Perfomance
+P262F - Sensor Reference Voltage G Circuit Range/Performance
 P2630 - O2 Sensor Pumping Current Trim Circuit Low Bank 2 Sensor 1
 P2631 - O2 Sensor Pumping Current Trim Circuit High Bank 2 Sensor 1
 P2632 - Fuel Pump B Control Circuit /Open
@@ -5703,7 +5703,7 @@ P27D1 - Pressure Control Solenoid S Performance/Stuck Off
 P27D2 - Pressure Control Solenoid S Stuck On
 P27D3 - Pressure Control Solenoid S Electrical
 P27D4 - Pressure Control Solenoid S Intermittent
-P27D5 - Pressure Control Solenoid S” Control Circuit/Open
+P27D5 - Pressure Control Solenoid "S" Control Circuit/Open
 P27D6 - Pressure Control Solenoid S Control Circuit Range/Performance
 P27D7 - Pressure Control Solenoid S Control Circuit Low
 P27D8 - Pressure Control Solenoid S Control Circuit High
@@ -5874,8 +5874,8 @@ P288A - Park Lock/Pawl Actuator Circuit High
 P288B - Park Lock/Pawl Actuator Circuit Performance
 P288C - Engine Disconnect Clutch Actuator Control Circuit Driver Current/Temperature Too High
 P288D - Shift Fork B Calibration Not Learned
-P288E - Shift Fork “A” Actuator Control Circuit Driver Current/Temperature Too High
-P288F - Shift Fork “B” Actuator Control Circuit Driver Current/Temperature Too High
+P288E - Shift Fork "A" Actuator Control Circuit Driver Current/Temperature Too High
+P288F - Shift Fork "B" Actuator Control Circuit Driver Current/Temperature Too High
 P2890 - Cylinder 1 Ion Current Sense Circuit
 P2891 - Cylinder 1 Ion Current Sense Circuit Range/Performance
 P2892 - Cylinder 1 Ion Current Sense Circuit Low
@@ -6109,7 +6109,7 @@ P2A7A - Alternative Fuel Hydraulic Pressure Sensor Circuit
 P2A7B - Alternative Fuel Hydraulic Pressure Sensor Range/Performance
 P2A7C - Alternative Fuel Hydraulic Pressure Sensor Circuit Low
 P2A7D - Alternative Fuel Hydraulic Pressure Sensor Circuit High
-P2A7E - Alternative Fuel Hydraulic Pressure Sensor Circuit Intermitttent/Erratic
+P2A7E - Alternative Fuel Hydraulic Pressure Sensor Circuit Intermittent/Erratic
 P2A7F - Alternative Fuel Pump A Compression Stroke Valve Control Circuit/Open
 P2A80 - Alternative Fuel Pump A Compression Stroke Valve Control Circuit Range/Performance
 P2A81 - Alternative Fuel Pump A Compression Stroke Valve Control Circuit Low
@@ -6272,11 +6272,11 @@ P2B1D - Cylinder 7 Injection Pulse Offset Exceeded Learning Limit
 P2B1E - Cylinder 8 Injection Pulse Offset Not Learned
 P2B1F - Cylinder 8 Injection Pulse Offset Exceeded Learning Limit
 P2B20 - Hybrid/EV Electronics Coolant Temperature Sensor B Circuit
-P2B21 - Hybrid/EV Electronics Coolant Temperature Sensor B Circuit Range/Perfomance
+P2B21 - Hybrid/EV Electronics Coolant Temperature Sensor B Circuit Range/Performance
 P2B22 - Hybrid/EV Electronics Coolant Temperature Sensor B Circuit Low
 P2B23 - Hybrid/EV Electronics Coolant Temperature Sensor B Circuit High
 P2B24 - Hybrid/EV Electronics Coolant Temperature Sensor C Circuit
-P2B25 - Hybrid/EV Electronics Coolant Temperature Sensor C Circuit Range/Perfomance
+P2B25 - Hybrid/EV Electronics Coolant Temperature Sensor C Circuit Range/Performance
 P2B26 - Hybrid/EV Electronics Coolant Temperature Sensor C Circuit Low
 P2B27 - Hybrid/EV Electronics Coolant Temperature Sensor C Circuit High
 P2B28 - Hybrid/EV Battery Pack Coolant Pump A Performance
@@ -6406,14 +6406,14 @@ P2BA3 - Starter/Generator Mechanical Performance
 P2BA4 - Catalyst Feedgas Performance
 P2BA5 - Particulate Filter Feedgas Performance
 P2BA6 - NOx Exceedance - SCR NOx Catalyst Performance
-P2BA7 - NOx Exceedence - Empty Reagent Tank
-P2BA8 - NOx Exceedence - Interruption of Reagent Dosing Activity
-P2BA9 - NOx Exceedence - Insufficient Reagent Quality
-P2BAA - NOx Exceedence - Low Reagent Consumption
-P2BAB - NOx Exceedence - Incorrect EGR Flow
-P2BAC - NOx Exceedence - Deactivation of EGR
-P2BAD - NOx Exceedence - Root Cause Unknown
-P2BAE - NOx Exceedence - NOx control monitoring system
+P2BA7 - NOx Exceedance - Empty Reagent Tank
+P2BA8 - NOx Exceedance - Interruption of Reagent Dosing Activity
+P2BA9 - NOx Exceedance - Insufficient Reagent Quality
+P2BAA - NOx Exceedance - Low Reagent Consumption
+P2BAB - NOx Exceedance - Incorrect EGR Flow
+P2BAC - NOx Exceedance - Deactivation of EGR
+P2BAD - NOx Exceedance - Root Cause Unknown
+P2BAE - NOx Exceedance - NOx control monitoring system
 P2BAF - NOx System Driver Inducement Active
 P2BB0 - Alternative Fuel Consumption Too Low
 P2BB1 - Alternative Fuel Consumption Too High
@@ -6600,15 +6600,15 @@ P2C65 - O2 Sensor Out of Range During Deceleration Bank 1 Sensor 3
 P2C66 - Hybrid/EV Electronics Coolant Pump A Underspeed
 P2C67 - Hybrid/EV Electronics Coolant Pump A Overspeed
 P2C68 - Hybrid/EV Electronics Coolant Pump A Stuck/Stalled
-P2C69 - Drive Motor “A” Phase X Current
-P2C6A - Drive Motor “A” Phase X Current Low
-P2C6B - Drive Motor “A” Phase X Current High
-P2C6C - Drive Motor “A” Phase Y Current
-P2C6D - Drive Motor “A” Phase Y Current Low
-P2C6E - Drive Motor “A” Phase Y Current High
-P2C6F - Drive Motor “A” Phase Z Current
-P2C70 - Drive Motor “A” Phase Z Current Low
-P2C71 - Drive Motor “A” Phase Z Current High
+P2C69 - Drive Motor "A" Phase X Current
+P2C6A - Drive Motor "A" Phase X Current Low
+P2C6B - Drive Motor "A" Phase X Current High
+P2C6C - Drive Motor "A" Phase Y Current
+P2C6D - Drive Motor "A" Phase Y Current Low
+P2C6E - Drive Motor "A" Phase Y Current High
+P2C6F - Drive Motor "A" Phase Z Current
+P2C70 - Drive Motor "A" Phase Z Current Low
+P2C71 - Drive Motor "A" Phase Z Current High
 P2C72 - Hybrid/EV Electronics Cooling System Performance
 P2C73 - Active Grille Air Shutter C Stuck On
 P2C74 - Active Grille Air Shutter C Control Circuit Range/Performance
@@ -6684,10 +6684,10 @@ P2CB9 - Fan 2 Underspeed
 P2CBA - Fan 2 Overspeed
 P2CBB - Fan 3 Underspeed
 P2CBC - Fan 3 Overspeed
-P2CBD - PCV Heater “B” Control Circuit /Open
-P2CBE - PCV Heater “B” Control Circuit High
-P2CBF - PCV Heater “B” Control Circuit Low
-P2CC0 - PCV Heater “B” Performance
+P2CBD - PCV Heater "B" Control Circuit /Open
+P2CBE - PCV Heater "B" Control Circuit High
+P2CBF - PCV Heater "B" Control Circuit Low
+P2CC0 - PCV Heater "B" Performance
 P2CC1 - Generator Voltage Sense Circuit B
 P2CC2 - Generator Voltage Sense Circuit B Range/Performance
 P2CC3 - Generator Voltage Sense Circuit B Low
@@ -7030,7 +7030,7 @@ P2E15 - Intermediate Shaft Selection Actuator Position Sensor Circuit
 P2E16 - Intermediate Shaft Selection Actuator Position Sensor Range/Performance
 P2E17 - Intermediate Shaft Selection Actuator Position Sensor Circuit Low
 P2E18 - Intermediate Shaft Selection Actuator Position Sensor Circuit High
-P2E19 - Intermediate Shaft Selection Acutator Position Sensor Circuit Intermittent/Erratic
+P2E19 - Intermediate Shaft Selection Actuator Position Sensor Circuit Intermittent/Erratic
 P2E1A - Drive Motor A Inverter Voltage Sensor A/B Correlation
 P2E1B - Drive Motor A Phase X Current Sensor Circuit
 P2E1C - Drive Motor A Phase X Current Sensor Circuit Range/Performance
@@ -7113,10 +7113,10 @@ P2E68 - System Too Lean During Cylinder Deactivation Bank 1
 P2E69 - System Too Rich During Cylinder Deactivation Bank 1
 P2E6A - System Too Lean During Cylinder Deactivation Bank 2
 P2E6B - System Too Rich During Cylinder Deactivation Bank 2
-P2E6C - Hybrid/EV Battery Pack “A” Cell Thickness
-P2E6D - Hybrid/EV Battery Pack “A” Cell Thickness Sensor Circuit High
-P2E6E - Hybrid/EV Battery Pack “A” Cell Thickness Sensor Circuit Low
-P2E6F - Hybrid/EV Battery Pack “A” Cell Thickness Sensor Circuit Performance
+P2E6C - Hybrid/EV Battery Pack "A" Cell Thickness
+P2E6D - Hybrid/EV Battery Pack "A" Cell Thickness Sensor Circuit High
+P2E6E - Hybrid/EV Battery Pack "A" Cell Thickness Sensor Circuit Low
+P2E6F - Hybrid/EV Battery Pack "A" Cell Thickness Sensor Circuit Performance
 P2E70 - Hybrid/EV Battery Pack B Cell Thickness
 P2E71 - Hybrid/EV Battery Pack B Cell Thickness Sensor Circuit High
 P2E72 - Hybrid/EV Battery Pack B Cell Thickness Sensor Circuit Low
@@ -7133,7 +7133,7 @@ P2E7C - A/C Compressor Control Module Internal Temperature Sensor B Circuit
 P2E7D - A/C Compressor Control Module Internal Temperature Sensor B Performance
 P2E7E - A/C Compressor Control Module Internal Temperature Sensor B Circuit High
 P2E7F - A/C Compressor Control Module Internal Temperature Sensor B Circuit Low
-P2E80 - A/C Compressor Control Module InternalTemperature Sensor B Circuit Intermittent/Erratic
+P2E80 - A/C Compressor Control Module Internal Temperature Sensor B Circuit Intermittent/Erratic
 P2E81 - Cold Start Engine Coolant Bypass Valve D Stuck Closed
 P2E82 - Cold Start Engine Coolant Pump Overspeed
 P2E83 - Fuel Rail Pressure Performance - Engine Off
@@ -7196,7 +7196,7 @@ P2EBE - Crankcase Temperature Sensor Circuit Low
 P2EBF - Battery Charging Mode Switch Stuck
 P2EC0 - Turbocharger Compressor Outlet Temperature Sensor Circuit Low
 P2EC1 - Turbocharger Compressor Outlet Temperature Sensor Circuit High
-P2EC2 - Turbocharger Compressor Outlet Temperature Sensor Circuit Range/Perfomance
+P2EC2 - Turbocharger Compressor Outlet Temperature Sensor Circuit Range/Performance
 P3400 - Cylinder Deactivation System Bank 1
 P3401 - Cylinder 1 Deactivation/Intake Valve Control Circuit/Open
 P3402 - Cylinder 1 Deactivation/Intake Valve Control Circuit Performance

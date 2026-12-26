@@ -53,6 +53,16 @@ REVIEWED_GENERIC_OVERRIDES = {
     ('DODGE', 'P0601'),   # Internal PCM Controller Failure
 }
 
+# Misspelled and run-together words the source lists once held. A keyword search
+# for the right word missed every one of these rows.
+MISSPELLED_WORDS = [
+    'Acutator', 'Airintake', 'AlternativeFuel', 'Auxillary', 'BCircuit', 'CircuitRange', 'Contol',
+    'Coolair', 'Coolilng', 'Cyllinder', 'Devise', 'Dirver', 'Exceedence', 'Failied', 'Gound',
+    'Immobilzed', 'Insufficent', 'Intermitttent', 'InternalTemperature', 'Mangement', 'Maniforld',
+    'MasterModule', 'Perfomance', 'Performace', 'Postion', 'Rage', 'Refernce', 'RightRear', 'Swtich',
+    'Temerature', 'Thermister', 'Unregestered', 'Voltag',
+]
+
 # Every place that quotes a count from the database: (pattern, which count).
 # The pattern's one group is the number as written there.
 ANDROID_WRAPPER = 'android/dtc-database-android/src/main/java/com/dtcdatabase/DTCDatabase.java'
@@ -62,7 +72,9 @@ QUOTED_COUNTS = {
         (r'\| Unique DTC codes \| ([\d,]+) \|', 'unique'),
         (r'\| Generic OBD-II definitions \| ([\d,]+) \|', 'generic'),
         (r'\| Manufacturer-specific definitions \| ([\d,]+) \|', 'specific'),
-        (r'\| Manufacturers \(excluding `GENERIC`\) \| ([\d,]+) \|', 'makes'),
+        (r'\| Manufacturers \| ([\d,]+) \|', 'makes'),
+        (r'\| Definitions in the mixed list `OTHER` \| ([\d,]+) \|', 'OTHER'),
+        (r'those of ([\d,]+) makes and of one mixed list', 'makes'),
         (r'\| Powertrain \(`P`\) \| ([\d,]+) \|', 'P'),
         (r'\| Body \(`B`\) \| ([\d,]+) \|', 'B'),
         (r'\| Chassis \(`C`\) \| ([\d,]+) \|', 'C'),
@@ -73,7 +85,8 @@ QUOTED_COUNTS = {
         (r'- Total definitions: `([\d,]+)`', 'total'),
         (r'- Generic definitions: `([\d,]+)`', 'generic'),
         (r'- Manufacturer-specific definitions: `([\d,]+)`', 'specific'),
-        (r'- Manufacturers \(excluding `GENERIC`\): `([\d,]+)`', 'makes'),
+        (r'- Manufacturers: `([\d,]+)`, and a mixed list', 'makes'),
+        (r'stored as `OTHER` with `([\d,]+)` definitions', 'OTHER'),
         (r'\btotalCodes: (\d+)', 'total'),
         (r'\bgenericCodes: (\d+)', 'generic'),
         (r'\bmanufacturerCodes: (\d+)', 'specific'),
@@ -91,7 +104,7 @@ QUOTED_COUNTS = {
         (r'access to ([\d,]+) diagnostic code definitions', 'total'),
         (r'- ([\d,]+) generic SAE J2012 codes', 'generic'),
         (r'- ([\d,]+) manufacturer-specific definitions', 'specific'),
-        (r'- ([\d,]+) manufacturer brands', 'makes'),
+        (r'- ([\d,]+) manufacturer brands and a mixed list \(OTHER\)', 'makes'),
     ],
     'typescript/src/index.ts': [
         (r'([\d,]+) code definitions from SAE J2012', 'total'),
@@ -100,7 +113,14 @@ QUOTED_COUNTS = {
         (r'access to ([\d,]+) OBD-II diagnostic code definitions', 'total'),
         (r'- ([\d,]+) generic OBD-II codes', 'generic'),
         (r'- ([\d,]+) manufacturer-specific definitions across', 'specific'),
-        (r'definitions across ([\d,]+) manufacturers', 'makes'),
+        (r'definitions across ([\d,]+) manufacturers\n \*   and a mixed list \(OTHER\)', 'makes'),
+    ],
+    'docs/API.md': [
+        (r'holds ([\d,]+) makes and a mixed list', 'makes'),
+        (r'`OTHER` and has ([\d,]+) definitions', 'OTHER'),
+        (r'([\d,]+) codes are in no other list', 'other_only'),
+        (r'\["manufacturers"\]` is ([\d,]+), for', 'manufacturer_keys'),
+        (r'is [\d,]+, for ([\d,]+) makes and this list', 'makes'),
     ],
     # Only the newest entry: older entries give the counts of their own date.
     'docs/RELEASE_NOTES.md': [
@@ -108,7 +128,7 @@ QUOTED_COUNTS = {
         (r'unique codes: `([\d,]+)` \(was', 'unique'),
         (r'generic: `([\d,]+)` \(was', 'generic'),
         (r'manufacturer-specific definitions: `([\d,]+)` \(was', 'specific'),
-        (r'manufacturers excluding `GENERIC`: `([\d,]+)` \(was', 'makes'),
+        (r'manufacturers excluding `GENERIC`: `([\d,]+)` \(was', 'manufacturer_keys'),
         (r'Powertrain `([\d,]+)`', 'P'),
         (r'Body `([\d,]+)`', 'B'),
         (r'Chassis `([\d,]+)`', 'C'),
@@ -281,6 +301,38 @@ def test_descriptions():
     return True
 
 
+def spelling_problems(rows):
+    """The (code, manufacturer, description) rows with a listed misspelling or a curly quote"""
+    wrong = re.compile(r'\b(' + '|'.join(MISSPELLED_WORDS) + r')\b|[\u2018\u2019\u201c\u201d]', re.IGNORECASE)
+    return [row for row in rows if wrong.search(row[2])]
+
+
+def test_spelling():
+    """A keyword search finds every row about its keyword"""
+    print("\n=== Testing Spelling ===\n")
+    print("Test 18: Checking no description holds a known misspelling or a curly quote...")
+
+    # The check itself: whole words only, in any case
+    for text, wrong in (('Engine COOLILNG System', True), ('Sensor \u201cA\u201d Circuit', True),
+                        ('Tachometer Circuit High Voltage', False), ('Coverage "A" Range', False)):
+        if bool(spelling_problems([('P0001', 'GENERIC', text)])) != wrong:
+            print(f"  ✗ FAIL: the check reads {text!r} wrongly")
+            return False
+
+    conn = sqlite3.connect(DB_PATH)
+    rows = conn.execute(
+        "SELECT code, manufacturer, description FROM dtc_definitions ORDER BY code, manufacturer").fetchall()
+    conn.close()
+    problems = spelling_problems(rows)
+    if problems:
+        print(f"  ✗ FAIL: {len(problems)} descriptions are misspelled or use curly quotes")
+        for code, manufacturer, description in problems[:5]:
+            print(f"    {manufacturer} {code}: '{description}'")
+        return False
+    print(f"  ✓ PASS: none of {len(MISSPELLED_WORDS)} known misspellings and no curly quote in {len(rows):,} rows")
+    return True
+
+
 def build_from_lines(files):
     """Run the builder on made-up source files; return the error text, or None if it built"""
     with tempfile.TemporaryDirectory() as tmp:
@@ -369,12 +421,39 @@ def test_generic_overrides():
 
     print("\nTest 13: Checking the builder refuses a line it cannot read...")
     for bad_line in ['PP2002 - Diesel Particulate Filter', 'P0G00 - Not A Hex Code', 'P0300', 'P0300 - ',
-                     'X0300 - Unknown System Letter', 'P030 - Code Too Short']:
+                     'X0300 - Unknown System Letter', 'P030 - Code Too Short',
+                     'P4123 - Second Digit Above 3', 'P9123 - Second Digit Above 3', 'BAAAA - Second Digit A Letter']:
         error = build_from_lines({'ford_codes.txt': ['P1690 - Some Ford Definition', bad_line]})
         if error is None or 'line 2' not in error:
             print(f"  ✗ FAIL: build_database.py accepted the line {bad_line!r} ({error})")
             return False
+    for line in ['P0ABC - Hex Digits', 'P1FFF - Hex Digits', 'B2A00 - Third Digit', 'U3FFF - Highest Code']:
+        error = build_from_lines({'ford_codes.txt': [line]})
+        if error is not None:
+            print(f"  ✗ FAIL: build_database.py refused {line!r}: {error}")
+            return False
     print("  ✓ PASS: The build fails on a line that is not 'CODE - description'")
+    return True
+
+
+def test_file_names():
+    """A source file belongs to a known make, or the build stops"""
+    print("\n=== Testing Source File Names ===\n")
+    print("Test 19: Checking the builder refuses a file that is not named after a known make...")
+
+    line = 'P1690 - Some Make Definition'
+    for name in ['notes.txt', 'frod_codes.txt', 'ford.txt', 'ford_codes_codes.txt', 'ford_codes_old.txt',
+                 'Ford_codes.txt', '_codes.txt', 'generic_codes.txt']:
+        error = build_from_lines({'honda_codes.txt': [line], name: [line]})
+        if error is None or name not in error or 'known make' not in error:
+            print(f"  ✗ FAIL: build_database.py made a manufacturer out of {name} ({error})")
+            return False
+    for name in ['ford_codes.txt', 'other_codes.txt']:
+        error = build_from_lines({name: [line]})
+        if error is not None:
+            print(f"  ✗ FAIL: build_database.py refused {name}: {error}")
+            return False
+    print("  ✓ PASS: The build fails on a file name that is not <make>_codes.txt of a known make")
     return True
 
 
@@ -443,7 +522,14 @@ def database_counts():
         SELECT COUNT(DISTINCT manufacturer) FROM dtc_definitions
         WHERE locale = 'en' AND manufacturer != 'GENERIC'
     """)
-    counts['makes'] = cursor.fetchone()[0]
+    counts['manufacturer_keys'] = cursor.fetchone()[0]
+    counts['makes'] = counts['manufacturer_keys'] - 1  # OTHER is a mixed list, not a make
+    cursor.execute("""
+        SELECT COUNT(DISTINCT code) FROM dtc_definitions
+        WHERE manufacturer = 'OTHER' AND code NOT IN
+              (SELECT code FROM dtc_definitions WHERE manufacturer != 'OTHER')
+    """)
+    counts['other_only'] = cursor.fetchone()[0]
     cursor.execute("SELECT type, COUNT(*) FROM dtc_definitions WHERE locale = 'en' GROUP BY type")
     counts.update(dict(cursor.fetchall()))
     cursor.execute("""
@@ -497,6 +583,34 @@ def test_quoted_counts():
         return False
     print(f"  ✓ PASS: {quoted} quoted counts in {len(QUOTED_COUNTS)} files match the database "
           f"({counts['total']:,} rows, {counts['makes']} makes)")
+    return True
+
+
+def test_mixed_list():
+    """What docs/API.md says about OTHER, the mixed list, holds in the database"""
+    print("\n=== Testing The Mixed List ===\n")
+    print("Test 20: Checking what the documents say about OTHER...")
+
+    for path in ('README.md', 'docs/API.md', 'typescript/README.md'):
+        with open(path, encoding='utf-8') as doc:
+            if '`OTHER`' not in doc.read():
+                print(f"  ✗ FAIL: {path} does not mention OTHER")
+                return False
+
+    conn = sqlite3.connect(DB_PATH)
+    elsewhere = conn.execute("""
+        SELECT code, manufacturer FROM dtc_definitions
+        WHERE type != 'P' AND manufacturer NOT IN ('GENERIC', 'OTHER')
+    """).fetchall()
+    b1317 = conn.execute("SELECT manufacturer, description FROM dtc_definitions WHERE code = 'B1317'").fetchall()
+    conn.close()
+    if elsewhere:
+        print(f"  ✗ FAIL: docs/API.md says no make has body, chassis or network codes, but {elsewhere[:3]} do")
+        return False
+    if b1317 != [('OTHER', 'Battery Voltage High')]:
+        print(f"  ✗ FAIL: the B1317 example in docs/API.md is out of date: {b1317}")
+        return False
+    print("  ✓ PASS: The documents explain OTHER, and it is as they say")
     return True
 
 
@@ -654,11 +768,14 @@ if __name__ == '__main__':
         test_shipped_copies,
         test_brand_families,
         test_descriptions,
+        test_spelling,
         test_generic_ranges,
         test_generic_overrides,
+        test_file_names,
         test_duplicates,
         test_single_builder,
         test_quoted_counts,
+        test_mixed_list,
     ))
     if success:
         print("\n=== All Tests Passed! ===")

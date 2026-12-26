@@ -232,7 +232,7 @@ C0578 - Brake Pressure Sensor D Circuit Range/Performance
 C0579 - Brake Booster Temperature Sensor B Circuit Low
 C057A - Brake Booster Temperature Sensor B Circuit High
 C057B - Brake Booster Temperature Sensor B Circuit/Open
-C057C - Brake Booster Temperature Sensor B CircuitRange/Performance
+C057C - Brake Booster Temperature Sensor B Circuit Range/Performance
 C057D - Brake Booster Temperature Sensor Circuit B Intermittent/Erratic
 C057E - Brake Booster Temperature Sensor A/B Correlation
 C057F - Brake Booster Motor A Phase U-V-W Circuit/Open
@@ -389,8 +389,8 @@ C0615 - Park Brake Control Module Control Circuit/Open
 C0616 - Park Brake Control Module Control Circuit Performance
 C0617 - Park Brake Control Module Control Circuit Low
 C0618 - Park Brake Control Module Control Circuit High
-C0619 - Brake Pedal Position Sensor “A” Offset Exceeded Learning Limit
-C061A - Brake Pedal Position Sensor “B” Offset Exceeded Learning Limit
+C0619 - Brake Pedal Position Sensor "A" Offset Exceeded Learning Limit
+C061A - Brake Pedal Position Sensor "B" Offset Exceeded Learning Limit
 C061B - ECM Request - Forced Traction Control Disable
 C061C - Variable Effort Steering Actuator Control Circuit/Open
 C061D - Variable Effort Steering Actuator Control Circuit Low
@@ -408,7 +408,7 @@ C0628 - Variable Effort Steering Module Performance
 C0629 - Variable Effort Steering Control Module Incorrect Component Installed
 C062A - Variable Effort Steering Module Temperature Too High
 C062B - Variable Effort Steering Module Temperature Too Low
-C062C - Brake Booster Motor “B” Performance
+C062C - Brake Booster Motor "B" Performance
 C062D - ABS Valves Range/Performance
 C062E - Active Air Dam Supply Voltage Circuit Low
 C062F - Active Air Dam Supply Voltage Circuit High
@@ -455,7 +455,7 @@ C0657 - Left Front Wheel Speed Sensor B Incorrect Component Installed
 C0658 - Right Front Wheel Speed Sensor B Circuit/Open
 C0659 - Right Front Wheel Speed Sensor B Range/Performance
 C065A - Right Front Wheel Speed Sensor B Circuit Low
-C065B - Right Front Wheel Speed Sensor BCircuit High
+C065B - Right Front Wheel Speed Sensor B Circuit High
 C065C - Right Front Wheel Speed Sensor B Intermittent/Erratic
 C065D - Right Front Wheel Speed Sensor B Correlation
 C065E - Right Front Wheel Speed Sensor B Incorrect Component Installed

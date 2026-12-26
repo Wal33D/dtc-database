@@ -45,9 +45,12 @@ async function fullDiagnostic(vin: string, dtcCodes: string[]) {
   console.log(`\nDiagnostic Trouble Codes:`);
 
   for (const code of dtcCodes) {
-    const dtc = dtcDb.getDTC(code);
+    // The make matters: a code such as P1259 has no meaning without one
+    const dtc = dtcDb.getDTC(code, vehicle.make);
     if (dtc) {
       console.log(`  ${dtc.code} (${dtcDb.getTypeName(dtc.type)}): ${dtc.description}`);
+    } else {
+      console.log(`  ${code}: not found for ${vehicle.make}`);
     }
   }
 
@@ -57,7 +60,7 @@ async function fullDiagnostic(vin: string, dtcCodes: string[]) {
 }
 
 // Example usage
-fullDiagnostic('1HGCM82633A004352', ['P0420', 'P0300', 'P0171'])
+fullDiagnostic('1HGCM82633A004352', ['P0420', 'P0300', 'P1259'])
   .catch(console.error);
 ```
 
@@ -93,14 +96,17 @@ def full_diagnostic(vin, dtc_codes):
     print("\nDiagnostic Trouble Codes:")
 
     for code in dtc_codes:
-        dtc = dtc_db.get_dtc(code)
+        # The make matters: a code such as P1259 has no meaning without one
+        dtc = dtc_db.get_dtc(code, vehicle.make)
         if dtc:
             print(f"  {dtc.code} ({dtc.type_name}): {dtc.description}")
+        else:
+            print(f"  {code}: not found for {vehicle.make}")
 
     dtc_db.close()
 
 # Example
-full_diagnostic('1HGCM82633A004352', ['P0420', 'P0300', 'P0171'])
+full_diagnostic('1HGCM82633A004352', ['P0420', 'P0300', 'P1259'])
 ```
 
 ### Java Example
@@ -116,7 +122,7 @@ import com.dtcdatabase.DTCDatabaseCore.DTC;
 public class FullDiagnostic {
     public static void main(String[] args) {
         String vin = "1HGCM82633A004352";
-        String[] dtcCodes = {"P0420", "P0300", "P0171"};
+        String[] dtcCodes = {"P0420", "P0300", "P1259"};
 
         // Step 1: Decode VIN
         OfflineVINDecoder vinDecoder = new OfflineVINDecoder();
@@ -157,10 +163,13 @@ public class FullDiagnostic {
         System.out.println("\nDiagnostic Trouble Codes:");
 
         for (String code : dtcCodes) {
-            DTC dtc = dtcDb.getDTC(code);
+            // The make matters: a code such as P1259 has no meaning without one
+            DTC dtc = dtcDb.getDTC(code, vehicle.getMake());
             if (dtc != null) {
                 System.out.println("  " + dtc.code + " (" + dtc.getTypeName() + "): " +
                                  dtc.description);
+            } else {
+                System.out.println("  " + code + ": not found for " + vehicle.getMake());
             }
         }
 

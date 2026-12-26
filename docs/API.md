@@ -7,7 +7,7 @@ Primary table: `dtc_definitions`
 | Column | Type | Notes |
 |---|---|---|
 | `code` | TEXT | DTC code (example: `P0420`) |
-| `manufacturer` | TEXT | `GENERIC` or manufacturer key (`FORD`, `BMW`, etc.) |
+| `manufacturer` | TEXT | `GENERIC`, a manufacturer key (`FORD`, `BMW`, etc.) or `OTHER` ([a mixed list](#the-mixed-list-other)) |
 | `description` | TEXT | Human-readable code description |
 | `type` | TEXT | `P`, `B`, `C`, or `U` |
 | `locale` | TEXT | Current dataset uses `en` |
@@ -51,6 +51,24 @@ The four wrappers give the same answer for the same input. One table of cases,
 - **Blank keywords and limits.** Surrounding spaces do not matter in a search
   keyword. A blank keyword gives an empty list, and so does a limit of 0 or less
   in a search, type or manufacturer list.
+
+## The mixed list `OTHER`
+
+The database holds 31 makes and a mixed list. The list is stored under the
+manufacturer key `OTHER` and has 2,620 definitions. It is not a make: it holds
+codes from manufacturer-controlled ranges for which no make is recorded.
+
+- **What is only there.** 1,985 codes are in no other list. Among them is every
+  manufacturer-controlled body, chassis and network code (B1, B2, C1, U1 and
+  U2); the makes themselves have P1 codes, and a few reviewed P0 ones.
+- **A make does not fall back to it.** `get_description("B1317", "FORD")` finds
+  nothing, although `OTHER` has "Battery Voltage High" for `B1317`: the database
+  does not know whether that is the meaning on a Ford.
+- **How to reach it.** `get_definitions("B1317")` (`getDefinitions`) lists the
+  `OTHER` definition with those of the makes, and `OTHER` can be passed as the
+  manufacturer of any lookup. Tell the user that the make is not known.
+- **Counts.** Statistics count `OTHER` as a manufacturer: Python's
+  `get_statistics()["manufacturers"]` is 32, for 31 makes and this list.
 
 ## Python API (`python/dtc_database.py`)
 
