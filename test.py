@@ -4,7 +4,9 @@ Basic runtime tests for the Python DTC database wrapper.
 """
 
 import os
+import sqlite3
 import sys
+import threading
 
 sys.path.insert(0, os.path.dirname(__file__))
 
@@ -101,7 +103,68 @@ def test_dtc_database():
     print("✓ All tests passed!")
 
 
+def test_threads():
+    """One instance answers in every thread, as the Flask example in docs/USAGE.md needs."""
+    # A cache of two entries, so the threads keep evicting each other's.
+    db = DTCDatabase(db_path="data/dtc_codes.db", cache_size=2)
+    codes = ["P0171", "P0300", "P0420", "B0001", "C0035", "U0100"]
+    want = {code: db.get_description(code) for code in codes}
+    calls = {
+        "get_definitions": lambda: db.get_definitions("P1690"),
+        "batch_lookup": lambda: db.batch_lookup(codes),
+        "search": lambda: db.search("oxygen", limit=5),
+        "get_by_type": lambda: db.get_by_type("U", limit=5),
+        "get_manufacturer_codes": lambda: db.get_manufacturer_codes("FORD", limit=5),
+        "get_statistics": db.get_statistics,
+    }
+    want_calls = {name: call() for name, call in calls.items()}
+    problems = []
+
+    def work():
+        try:
+            for name, call in calls.items():
+                if call() != want_calls[name]:
+                    problems.append(f"{name} gave another answer in a second thread")
+            for _ in range(300):
+                for code in codes:
+                    dtc = db.get_dtc(code)
+                    if dtc is None or dtc.description != want[code]:
+                        problems.append(f"get_dtc({code!r}) gave {dtc}")
+                    description = db.get_description(code)
+                    if description != want[code]:
+                        problems.append(f"get_description({code!r}) gave {description!r}")
+        except Exception as error:  # an exception in a thread does not fail the test by itself
+            problems.append(repr(error))
+
+    # Switch threads far more often than the usual 5 ms, to meet in the cache.
+    interval = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    try:
+        threads = [threading.Thread(target=work) for _ in range(4)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+    finally:
+        sys.setswitchinterval(interval)
+
+    assert not problems, f"{len(problems)} problems with 4 threads, the first: {problems[0]}"
+
+    # The thread that closes it need not be the one that opened it.
+    closer = threading.Thread(target=db.close)
+    closer.start()
+    closer.join()
+    try:
+        db.get_dtc("P0171")
+    except sqlite3.ProgrammingError:
+        pass
+    else:
+        raise AssertionError("close() in a second thread should close the database")
+    print("✓ One instance answers in several threads")
+
+
 if __name__ == "__main__":
     test_dtc_database()
+    test_threads()
     # The cases shared with the Java and TypeScript wrappers (tests/lookup_cases.json).
     print(f"✓ {run_lookup_cases()} shared lookup cases passed")

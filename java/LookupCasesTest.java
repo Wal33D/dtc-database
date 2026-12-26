@@ -1,5 +1,6 @@
 package com.dtcdatabase;
 
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -9,6 +10,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -54,6 +56,7 @@ public final class LookupCasesTest {
             test.manufacturerCodesCases();
             test.batchCases();
             test.definitionsCases();
+            test.cacheClearedDuringLookup();
 
             if (!test.failures.isEmpty()) {
                 for (String failure : test.failures) {
@@ -231,6 +234,44 @@ public final class LookupCasesTest {
             for (String[] entry : includes) {
                 check(makes.contains(entry[1]), label + " should include " + entry[1] + ", got " + makes);
             }
+        }
+    }
+
+    /**
+     * Another thread may call clearCache() at any moment of a lookup. The map
+     * put in place of the cache here does the worst of it every time: it is
+     * emptied right after each question it answers. A known code must still
+     * get its description, never null.
+     */
+    private void cacheClearedDuringLookup() throws ReflectiveOperationException, SQLException {
+        Map<String, String> clearedAfterEachCall = new HashMap<String, String>() {
+            @Override
+            public boolean containsKey(Object key) {
+                boolean found = super.containsKey(key);
+                clear();
+                return found;
+            }
+
+            @Override
+            public String get(Object key) {
+                String value = super.get(key);
+                clear();
+                return value;
+            }
+        };
+        Field cache = DTCDatabaseCore.class.getDeclaredField("descriptionCache");
+        cache.setAccessible(true);
+        Object before = cache.get(db);
+        cache.set(db, clearedAfterEachCall);
+        try {
+            String want = storedDescription("P0420", "GENERIC");
+            for (int i = 1; i <= 4; i++) {
+                String got = db.getDescription("P0420");
+                check(want != null && want.equals(got), "cache cleared during a lookup: getDescription(\"P0420\"), call "
+                    + i + ", should be " + quote(want) + ", got " + quote(got));
+            }
+        } finally {
+            cache.set(db, before);
         }
     }
 

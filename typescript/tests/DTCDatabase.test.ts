@@ -1,4 +1,6 @@
 import { DTCDatabase } from '../src/DTCDatabase';
+import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 
 describe('DTCDatabase', () => {
@@ -200,6 +202,43 @@ describe('DTCDatabase', () => {
       // Cache should be empty but functionality should still work
       const desc = db.getDescription('P0420');
       expect(desc).not.toBeNull();
+    });
+  });
+
+  describe('readOnly: false', () => {
+    const shipped = path.join(__dirname, '../../data/dtc_codes.db');
+    let folder: string;
+    let dbPath: string;
+
+    beforeEach(() => {
+      folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dtc-readonly-'));
+      dbPath = path.join(folder, 'dtc_codes.db');
+      fs.copyFileSync(shipped, dbPath);
+      fs.chmodSync(dbPath, 0o644);
+
+      const writable = new DTCDatabase({ dbPath, readOnly: false });
+      expect(writable.getDescription('P0420')).toBe(db.getDescription('P0420'));
+      writable.close();
+    });
+
+    afterEach(() => {
+      fs.chmodSync(folder, 0o755);
+      fs.rmSync(folder, { recursive: true, force: true });
+    });
+
+    it('should leave the database file as it was', () => {
+      expect(fs.readFileSync(dbPath).equals(fs.readFileSync(shipped))).toBe(true);
+      expect(fs.readdirSync(folder)).toEqual(['dtc_codes.db']);
+    });
+
+    it('should leave a file that opens from a folder without write permission', () => {
+      fs.chmodSync(folder, 0o555);
+      const again = new DTCDatabase({ dbPath });
+      try {
+        expect(again.getDescription('P0420')).toBe(db.getDescription('P0420'));
+      } finally {
+        again.close();
+      }
     });
   });
 });

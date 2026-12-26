@@ -84,6 +84,7 @@ export class DTCDatabase {
    * @param options.dbPath - Path to SQLite database (defaults to the copy shipped with the package)
    * @param options.cacheSize - Maximum cache entries (default: 100)
    * @param options.readOnly - Open database in read-only mode (default: true)
+   *   No method writes to the database, so false changes nothing in the file.
    */
   constructor(options: DatabaseOptions = {}) {
     const {
@@ -97,12 +98,8 @@ export class DTCDatabase {
 
     try {
       this.db = new Database(dbPath, { readonly: readOnly, fileMustExist: true });
-      // Only set WAL mode and synchronous pragma if not in read-only mode
-      // WAL mode requires write permissions which aren't available in read-only mode
-      if (!readOnly) {
-        this.db.pragma('journal_mode = WAL');
-        this.db.pragma('synchronous = NORMAL');
-      }
+      // No journal_mode pragma: WAL is stored in the file itself, and a file
+      // in WAL mode cannot be read from a folder without write permission.
     } catch (error) {
       throw new Error(`Failed to open database at ${dbPath}: ${error}`);
     }

@@ -55,7 +55,7 @@ Defaults:
 
 - `dbPath`: `data/dtc_codes.db` inside the installed package, or `../../data/dtc_codes.db` (relative to the built file) when run from this repository
 - `cacheSize`: `100`
-- `readOnly`: `true`
+- `readOnly`: `true` (no method writes to the database; `false` leaves the file unchanged too)
 
 ## API
 

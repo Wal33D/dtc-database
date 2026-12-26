@@ -766,6 +766,8 @@ def diagnose_with_obd():
 
 ### With Web Frameworks (Flask)
 
+Flask answers each request in its own thread. One `DTCDatabase` for the whole app is fine: its calls take turns on a lock.
+
 ```python
 from flask import Flask, jsonify
 from python.dtc_database import DTCDatabase

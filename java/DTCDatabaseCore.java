@@ -264,8 +264,11 @@ public class DTCDatabaseCore implements AutoCloseable {
         String normalizedManufacturer = normalizeManufacturer(manufacturer);
         String cacheKey = normalizedCode + ":" + (normalizedManufacturer == null ? "GENERIC" : normalizedManufacturer) + ":" + locale;
 
-        if (descriptionCache.containsKey(cacheKey)) {
-            return descriptionCache.get(cacheKey);
+        // One get, not containsKey and then get: another thread may clear or
+        // evict the entry in between, and null means "no such code".
+        String cached = descriptionCache.get(cacheKey);
+        if (cached != null) {
+            return cached;
         }
 
         DTC dtc = getDTC(normalizedCode, normalizedManufacturer);
