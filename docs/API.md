@@ -25,7 +25,8 @@ The four wrappers give the same answer for the same input. One table of cases,
 
 - **Codes.** Case and surrounding spaces do not matter: `" p0420 "` is `P0420`.
   A no-break space, as in text pasted from a web page, counts as a space.
-  Results and batch keys carry the code in upper case.
+  Results and batch keys carry the code in upper case. A null (`None`) code is an
+  unknown code: a lookup gives nothing and a batch leaves it out.
 - **Without a manufacturer.** Only the standard (`GENERIC`) definition is
   returned. A code in a manufacturer-controlled range has no standard
   definition (P1690 has one meaning for Ford and another for GM), so the lookup

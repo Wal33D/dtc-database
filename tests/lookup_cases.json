@@ -78,7 +78,9 @@
     {"name": "unknown code", "code": "X9999", "make": null, "row": null},
     {"name": "unknown code with a make", "code": "X9999", "make": "FORD", "row": null},
     {"name": "empty code", "code": "", "make": null, "row": null},
-    {"name": "empty code with a make", "code": "", "make": "FORD", "row": null}
+    {"name": "empty code with a make", "code": "", "make": "FORD", "row": null},
+    {"name": "null code", "code": null, "make": null, "row": null},
+    {"name": "null code with a make", "code": null, "make": "FORD", "row": null}
   ],
   "manufacturer_codes": [
     {"make": "CHEVY", "row": "CHEVY"},
@@ -111,6 +113,9 @@
     {"name": "no-break spaces around the codes",
      "codes": ["P0420\u00a0", "\u00a0P0300"],
      "rows": {"P0420": "GENERIC", "P0300": "GENERIC"}},
+    {"name": "a null among the codes is left out, the rest is answered",
+     "codes": ["P0420", null, "P0300"],
+     "rows": {"P0420": "GENERIC", "P0300": "GENERIC"}},
     {"name": "nothing known", "codes": ["X9999"], "rows": {}},
     {"name": "no codes", "codes": [], "rows": {}}
   ],
@@ -120,7 +125,8 @@
     {"name": "a standard code", "code": "p0300", "includes": ["GENERIC"]},
     {"name": "a no-break space after the code", "code": "P0171\u00a0", "includes": ["GENERIC", "BUICK"]},
     {"name": "unknown code", "code": "X9999", "includes": []},
-    {"name": "empty code", "code": "", "includes": []}
+    {"name": "empty code", "code": "", "includes": []},
+    {"name": "null code", "code": null, "includes": []}
   ],
   "search": [
     {"name": "default limit: standard definitions come first", "keyword": "oxygen", "find": "oxygen"},

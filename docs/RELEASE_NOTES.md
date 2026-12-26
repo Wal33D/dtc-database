@@ -15,6 +15,8 @@
   every row with `100` in it.
 - Java and Android: a no-break space next to a code, a make or a search keyword is ignored, as Python and TypeScript do.
   `"P0420\u00a0"` used to find nothing.
+- Python and TypeScript: a null (`None`) code counts as an unknown code, as in Java and Android. One null in a batch used to
+  throw and lose the whole batch.
 
 ## 2026-12-26 - Threads and Opening the Database File
 

@@ -176,7 +176,7 @@ public final class AndroidLookupCasesTest {
 
     /** The code as stored. The table has spaces only around a code, so all of them can go. */
     private static String plain(String code) {
-        return code.replaceAll("[\\s\\p{Z}]", "").toUpperCase(Locale.ROOT);
+        return code == null ? "" : code.replaceAll("[\\s\\p{Z}]", "").toUpperCase(Locale.ROOT);
     }
 
     private String storedDescription(String code, String row) throws SQLException {

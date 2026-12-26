@@ -11,7 +11,7 @@ import { DTC, DTCType } from '../src/types';
 
 interface LookupCase {
   name: string;
-  code: string;
+  code: string | null;
   make?: string | null;
   row: string | null;
   description?: string;
@@ -25,14 +25,14 @@ interface ManufacturerCodesCase {
 
 interface BatchCase {
   name: string;
-  codes: string[];
+  codes: (string | null)[];
   make?: string | null;
   rows: Record<string, string>;
 }
 
 interface DefinitionsCase {
   name: string;
-  code: string;
+  code: string | null;
   includes: string[];
 }
 
@@ -104,9 +104,9 @@ describe('shared lookup cases (tests/lookup_cases.json)', () => {
           continue;
         }
 
-        const want = storedDescription(c.code, c.row);
+        const want = storedDescription(c.code!, c.row);
         expect(dtc).not.toBeNull();
-        expect(dtc!.code).toBe(c.code.trim().toUpperCase());
+        expect(dtc!.code).toBe((c.code ?? '').trim().toUpperCase());
         expect(dtc!.description).toBe(want);
         expect(description).toBe(want);
         expect(dtc!.manufacturer).toBe(c.row === 'GENERIC' ? null : c.row);
@@ -165,7 +165,7 @@ describe('shared lookup cases (tests/lookup_cases.json)', () => {
             "SELECT manufacturer, description FROM dtc_definitions WHERE code = ? AND locale = 'en' " +
               "ORDER BY (manufacturer = 'GENERIC') DESC, manufacturer"
           )
-          .all(c.code.trim().toUpperCase()) as { manufacturer: string; description: string }[]
+          .all((c.code ?? '').trim().toUpperCase()) as { manufacturer: string; description: string }[]
       ).map(r => [r.manufacturer, r.description]);
 
       const definitions = db.getDefinitions(c.code);

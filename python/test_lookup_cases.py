@@ -95,7 +95,7 @@ def _check_definitions(db, conn, case):
             "SELECT manufacturer, description FROM dtc_definitions "
             "WHERE code = ? AND locale = 'en' "
             "ORDER BY (manufacturer = 'GENERIC') DESC, manufacturer",
-            (code.strip().upper(),),
+            ((code or "").strip().upper(),),
         )
     ]
     got = [(dtc.manufacturer or "GENERIC", dtc.description) for dtc in db.get_definitions(code)]
