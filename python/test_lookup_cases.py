@@ -56,9 +56,9 @@ def _check_lookup(db, conn, case):
 
 
 def _check_manufacturer_codes(db, conn, case):
-    make, row = case["make"], case["row"]
-    label = f"get_manufacturer_codes({make!r})"
-    got = db.get_manufacturer_codes(make, limit=ALL_ROWS)
+    make, row, limit = case["make"], case["row"], case.get("limit", ALL_ROWS)
+    label = f"get_manufacturer_codes({make!r}, limit={limit})"
+    got = db.get_manufacturer_codes(make, limit=limit)
 
     if row is None:
         assert got == [], f"{label} should be empty, got {len(got)} rows"

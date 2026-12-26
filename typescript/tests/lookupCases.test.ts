@@ -19,6 +19,7 @@ interface LookupCase {
 
 interface ManufacturerCodesCase {
   make: string;
+  limit?: number;
   row: string | null;
 }
 
@@ -37,7 +38,7 @@ interface DefinitionsCase {
 
 interface SearchCase {
   name: string;
-  keyword: string;
+  keyword: string | null;
   limit?: number;
   find: string | null;
 }
@@ -121,7 +122,7 @@ describe('shared lookup cases (tests/lookup_cases.json)', () => {
     it.each(cases.manufacturer_codes.map(c => [c.make, c] as [string, ManufacturerCodesCase]))(
       '%s',
       (_make, c) => {
-        const got = db.getManufacturerCodes(c.make, ALL_ROWS);
+        const got = db.getManufacturerCodes(c.make, c.limit ?? ALL_ROWS);
 
         if (c.row === null) {
           expect(got).toEqual([]);
@@ -209,7 +210,7 @@ describe('shared lookup cases (tests/lookup_cases.json)', () => {
 
   describe('search', () => {
     it.each(cases.search.map(c => [c.name, c] as [string, SearchCase]))('%s', (_name, c) => {
-      const got = c.limit === undefined ? db.search(c.keyword) : db.search(c.keyword, c.limit);
+      const got = c.limit === undefined ? db.search(c.keyword!) : db.search(c.keyword!, c.limit);
       const where =
         c.find === null
           ? null

@@ -8,6 +8,9 @@
   do. The limit used to cut an unsorted list, so `getCodesByType('P')` gave 100 manufacturer rows and no standard one.
   The type may be given in lower case.
 - All four wrappers: rows with the same code are listed in manufacturer order.
+- All four wrappers: a search ignores spaces around the keyword, a blank keyword gives an empty list (TypeScript gave the
+  first 50 rows for `""`), and a limit of 0 or less gives an empty list in every list call (a negative one gave every row
+  outside Java).
 
 ## 2026-12-26 - Threads and Opening the Database File
 

@@ -310,15 +310,13 @@ public class DTCDatabaseCore implements AutoCloseable {
     }
 
     public List<DTC> search(String keyword, int limit) {
-        if (keyword == null || keyword.trim().isEmpty()) {
-            return Collections.emptyList();
-        }
-        if (limit <= 0) {
+        String cleaned = keyword == null ? "" : keyword.trim();
+        if (cleaned.isEmpty() || limit <= 0) {
             return Collections.emptyList();
         }
 
         List<DTC> results = new ArrayList<>();
-        String searchTerm = "%" + keyword + "%";
+        String searchTerm = "%" + cleaned + "%";
 
         try (PreparedStatement statement = connection.prepareStatement(
             "SELECT code, description, type, manufacturer, is_generic, locale " +

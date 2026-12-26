@@ -387,14 +387,15 @@ public final class AndroidLookupCasesTest {
     }
 
     private void manufacturerCodesCases() throws SQLException {
-        for (String[] c : section("manufacturer_codes", "make", "row")) {
+        for (String[] c : section("manufacturer_codes", "make", "row", "limit")) {
             String make = c[0];
             String row = c[1];
-            String label = "getManufacturerCodes(" + quote(make) + ")";
+            int limit = c[2] == null ? ALL_ROWS : Integer.parseInt(c[2]);
+            String label = "getManufacturerCodes(" + quote(make) + ", " + limit + ")";
 
             List<String> got = new ArrayList<>();
             boolean sameMake = true;
-            for (DTCDatabase.DTC dtc : db.getManufacturerCodes(make, ALL_ROWS)) {
+            for (DTCDatabase.DTC dtc : db.getManufacturerCodes(make, limit)) {
                 got.add(dtc.code);
                 sameMake = sameMake && dtc.manufacturer.equals(row);
             }

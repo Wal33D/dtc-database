@@ -282,17 +282,19 @@ class DTCDatabase:
         Search codes by keyword in code or description.
 
         Args:
-            keyword: Search term.
+            keyword: Search term. Surrounding spaces do not matter.
             limit: Maximum results.
 
         Returns:
-            List of matching DTCs.
+            List of matching DTCs; empty for a blank keyword or a limit of 0
+            or less.
         """
-        if not self.conn or not keyword:
+        cleaned = keyword.strip() if keyword else ""
+        if not self.conn or not cleaned or limit <= 0:
             return []
 
         cursor = self.conn.cursor()
-        search_term = f"%{keyword}%"
+        search_term = f"%{cleaned}%"
         cursor.execute(
             """
             SELECT code, description, type, manufacturer, is_generic, locale
@@ -316,9 +318,9 @@ class DTCDatabase:
             limit: Maximum results.
 
         Returns:
-            List of DTCs of that type.
+            List of DTCs of that type; empty for a limit of 0 or less.
         """
-        if not self.conn:
+        if not self.conn or limit <= 0:
             return []
 
         cursor = self.conn.cursor()
@@ -344,9 +346,9 @@ class DTCDatabase:
             limit: Maximum results.
 
         Returns:
-            List of manufacturer-specific DTCs.
+            List of manufacturer-specific DTCs; empty for a limit of 0 or less.
         """
-        if not self.conn:
+        if not self.conn or limit <= 0:
             return []
 
         normalized_manufacturer = self._normalize_manufacturer(manufacturer)

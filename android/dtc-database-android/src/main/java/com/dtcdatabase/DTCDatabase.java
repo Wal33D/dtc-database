@@ -394,14 +394,16 @@ public class DTCDatabase extends SQLiteOpenHelper {
      * Search codes by keyword with custom limit
      * Searches in current locale only
      *
-     * @param keyword Search term (case-insensitive)
+     * @param keyword Search term (case and surrounding spaces do not matter)
      * @param limit Maximum number of results
-     * @return List of matching DTCs, generic ones first, then in code order
+     * @return List of matching DTCs, generic ones first, then in code order;
+     *         empty for a blank keyword or a limit of 0 or less
      */
     public List<DTC> searchByKeyword(String keyword, int limit) {
         List<DTC> results = new ArrayList<>();
 
-        if (keyword == null || keyword.isEmpty()) {
+        String cleaned = keyword == null ? "" : keyword.trim();
+        if (cleaned.isEmpty() || limit <= 0) {
             return results;
         }
 
@@ -409,7 +411,7 @@ public class DTCDatabase extends SQLiteOpenHelper {
         String query = "SELECT * FROM " + TABLE_NAME +
                       " WHERE (" + COL_DESCRIPTION + " LIKE ? OR " + COL_CODE + " LIKE ?) " +
                       " AND " + COL_LOCALE + " = ?" + LIST_ORDER + " LIMIT ?";
-        String searchTerm = "%" + keyword + "%";
+        String searchTerm = "%" + cleaned + "%";
         Cursor cursor = db.rawQuery(query, new String[]{searchTerm, searchTerm, currentLocale, String.valueOf(limit)});
 
         while (cursor.moveToNext()) {
@@ -440,6 +442,9 @@ public class DTCDatabase extends SQLiteOpenHelper {
      */
     public List<DTC> getCodesByType(char type, int limit) {
         List<DTC> results = new ArrayList<>();
+        if (limit <= 0) {
+            return results;
+        }
         String normalizedType = String.valueOf(Character.toUpperCase(type));
 
         SQLiteDatabase db = getReadableDatabase();
@@ -477,7 +482,7 @@ public class DTCDatabase extends SQLiteOpenHelper {
         List<DTC> results = new ArrayList<>();
 
         String normalizedManufacturer = normalizeManufacturer(manufacturer);
-        if (normalizedManufacturer == null) {
+        if (normalizedManufacturer == null || limit <= 0) {
             return results;
         }
 

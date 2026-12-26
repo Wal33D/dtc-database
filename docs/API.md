@@ -45,6 +45,9 @@ The four wrappers give the same answer for the same input. One table of cases,
 - **Search and type lists.** Standard definitions come first, then by code, then by
   manufacturer; the limit cuts the list after that. Case does not matter in the
   keyword or the type.
+- **Blank keywords and limits.** Surrounding spaces do not matter in a search
+  keyword. A blank keyword gives an empty list, and so does a limit of 0 or less
+  in a search, type or manufacturer list.
 
 ## Python API (`python/dtc_database.py`)
 

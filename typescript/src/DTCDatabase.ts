@@ -209,11 +209,15 @@ export class DTCDatabase {
   /**
    * Search DTCs by keyword
    *
-   * @param keyword - Search term
+   * @param keyword - Search term; surrounding spaces do not matter
    * @param limit - Maximum results (default: 50)
-   * @returns Array of matching DTCs
+   * @returns Array of matching DTCs; empty for a blank keyword or a limit of
+   *   0 or less
    */
   search(keyword: string, limit: number = 50): DTC[] {
+    const cleaned = (keyword ?? '').trim();
+    if (!cleaned || limit <= 0) return [];
+
     const stmt = this.db.prepare(`
       SELECT code, description, type, manufacturer
       FROM dtc_definitions
@@ -222,7 +226,7 @@ export class DTCDatabase {
       LIMIT ?
     `);
 
-    const searchTerm = `%${keyword}%`;
+    const searchTerm = `%${cleaned}%`;
     const results = stmt.all(searchTerm, searchTerm, limit) as DTCRow[];
 
     return results.map(row => ({
@@ -264,6 +268,8 @@ export class DTCDatabase {
    * @returns Array of DTCs of the specified type
    */
   getByType(type: DTCType, limit: number = 100): DTC[] {
+    if (limit <= 0) return [];
+
     const stmt = this.db.prepare(`
       SELECT code, description, type, manufacturer
       FROM dtc_definitions
@@ -293,7 +299,7 @@ export class DTCDatabase {
    */
   getManufacturerCodes(manufacturer: string, limit: number = 200): DTC[] {
     const normalizedManufacturer = normalizeManufacturer(manufacturer);
-    if (!normalizedManufacturer) return [];
+    if (!normalizedManufacturer || limit <= 0) return [];
 
     const stmt = this.db.prepare(`
       SELECT code, description, type, manufacturer

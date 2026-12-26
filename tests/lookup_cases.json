@@ -11,7 +11,8 @@
     "An optional 'description' pins the exact text as well.",
     "",
     "manufacturer_codes: the list for 'make' must be exactly the codes stored",
-    "under the key 'row' (null: an empty list).",
+    "under the key 'row' (null: an empty list). The tests ask for every row,",
+    "or for 'limit' rows when it is given.",
     "",
     "batch: batch_lookup / getDescriptions / batchLookup with 'codes' (and",
     "'make', when given) must return exactly the keys in 'rows', each with the",
@@ -83,7 +84,9 @@
     {"make": "ford", "row": "FORD"},
     {"make": "  Ford ", "row": "FORD"},
     {"make": "NOSUCHMAKE", "row": null},
-    {"make": "", "row": null}
+    {"make": "", "row": null},
+    {"make": "FORD", "limit": 0, "row": null},
+    {"make": "FORD", "limit": -1, "row": null}
   ],
   "batch": [
     {"name": "keys are trimmed and upper-cased, unknown codes are left out",
@@ -115,7 +118,14 @@
     {"name": "part of a code", "keyword": "p04", "limit": 100, "find": "P04"},
     {"name": "a code only makes define", "keyword": "P1690", "find": "P1690"},
     {"name": "limit of one", "keyword": "sensor", "limit": 1, "find": "sensor"},
-    {"name": "no match", "keyword": "xyzabc123notfound", "find": null}
+    {"name": "no match", "keyword": "xyzabc123notfound", "find": null},
+    {"name": "spaces around the keyword do not matter", "keyword": "  P0420 ", "find": "P0420"},
+    {"name": "a space inside the keyword does", "keyword": "oxygen sensor", "find": "oxygen sensor"},
+    {"name": "empty keyword", "keyword": "", "find": null},
+    {"name": "blank keyword", "keyword": "   ", "find": null},
+    {"name": "no keyword", "keyword": null, "find": null},
+    {"name": "limit of zero", "keyword": "sensor", "limit": 0, "find": null},
+    {"name": "negative limit", "keyword": "sensor", "limit": -1, "find": null}
   ],
   "by_type": [
     {"name": "default limit: standard definitions come first", "type": "P", "row": "P"},
@@ -123,6 +133,8 @@
     {"name": "every row, several makes for one code", "type": "U", "limit": 100000, "row": "U"},
     {"name": "body codes, lower case, with a limit", "type": "b", "limit": 7, "row": "B"},
     {"name": "chassis codes", "type": "C", "limit": 5000, "row": "C"},
-    {"name": "unknown type", "type": "X", "row": null}
+    {"name": "unknown type", "type": "X", "row": null},
+    {"name": "limit of zero", "type": "P", "limit": 0, "row": null},
+    {"name": "negative limit", "type": "P", "limit": -1, "row": null}
   ]
 }
