@@ -51,6 +51,12 @@ The four wrappers give the same answer for the same input. One table of cases,
 - **Blank keywords and limits.** Surrounding spaces do not matter in a search
   keyword. A blank keyword gives an empty list, and so does a limit of 0 or less
   in a search, type or manufacturer list.
+- **After `close()`.** In Python, Java and TypeScript every lookup fails with the
+  error `database is closed`, also one that needs no query: a code asked before,
+  a blank keyword, a limit of 0. Python raises `sqlite3.ProgrammingError`, Java
+  throws `IllegalStateException` and TypeScript throws `Error`. Closing twice
+  does no harm. The Android library is different: the app shares one instance,
+  so the next lookup opens the database again and answers.
 
 ## The mixed list `OTHER`
 

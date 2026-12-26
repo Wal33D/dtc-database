@@ -72,6 +72,9 @@ class DTCDatabase:
     answers each request in its own thread: calls take turns on one lock.
     The locale belongs to the instance, so set_locale changes it for every
     thread; use one instance per locale to serve several at once.
+
+    After close() every lookup raises sqlite3.ProgrammingError
+    ("database is closed"), whatever is asked.
     """
 
     def __init__(
@@ -100,6 +103,15 @@ class DTCDatabase:
         self._lock = threading.RLock()
         self.conn = sqlite3.connect(db_path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
+        self._closed = False
+
+    def _check_open(self) -> None:
+        """
+        First thing in every lookup: a cached code, a blank keyword or a limit
+        of 0 needs no query, and would be answered on a closed database.
+        """
+        if self._closed:
+            raise sqlite3.ProgrammingError("database is closed")
 
     @_locked
     def set_locale(self, locale: str) -> None:
@@ -161,6 +173,7 @@ class DTCDatabase:
         Returns:
             Description string or None if not found.
         """
+        self._check_open()
         normalized_code = self._normalize_code(code)
         normalized_manufacturer = self._normalize_manufacturer(manufacturer)
         cache_key = f"{normalized_code}:{normalized_manufacturer or 'GENERIC'}:{self.locale}"
@@ -193,9 +206,7 @@ class DTCDatabase:
         Returns:
             DTC object or None if not found.
         """
-        if not self.conn:
-            return None
-
+        self._check_open()
         normalized_code = self._normalize_code(code)
         normalized_manufacturer = self._normalize_manufacturer(manufacturer)
         cursor = self.conn.cursor()
@@ -241,9 +252,7 @@ class DTCDatabase:
         Returns:
             List of DTCs; empty if the code is not in the database.
         """
-        if not self.conn:
-            return []
-
+        self._check_open()
         cursor = self.conn.cursor()
         cursor.execute(
             """
@@ -271,6 +280,7 @@ class DTCDatabase:
             Dictionary mapping uppercase codes to descriptions. Codes with no
             definition, and None, are left out.
         """
+        self._check_open()
         results: Dict[str, str] = {}
         for code in codes:
             normalized_code = self._normalize_code(code)
@@ -292,8 +302,9 @@ class DTCDatabase:
             List of matching DTCs; empty for a blank keyword or a limit of 0
             or less.
         """
+        self._check_open()
         cleaned = keyword.strip() if keyword else ""
-        if not self.conn or not cleaned or limit <= 0:
+        if not cleaned or limit <= 0:
             return []
 
         cursor = self.conn.cursor()
@@ -325,7 +336,8 @@ class DTCDatabase:
         Returns:
             List of DTCs of that type; empty for a limit of 0 or less.
         """
-        if not self.conn or limit <= 0:
+        self._check_open()
+        if limit <= 0:
             return []
 
         cursor = self.conn.cursor()
@@ -353,7 +365,8 @@ class DTCDatabase:
         Returns:
             List of manufacturer-specific DTCs; empty for a limit of 0 or less.
         """
-        if not self.conn or limit <= 0:
+        self._check_open()
+        if limit <= 0:
             return []
 
         normalized_manufacturer = self._normalize_manufacturer(manufacturer)
@@ -381,9 +394,7 @@ class DTCDatabase:
         Returns:
             Dictionary with counts by type and total.
         """
-        if not self.conn:
-            return {}
-
+        self._check_open()
         cursor = self.conn.cursor()
         stats: Dict[str, int] = {}
 
@@ -436,9 +447,9 @@ class DTCDatabase:
 
     @_locked
     def close(self):
-        """Close database connection."""
-        if self.conn:
-            self.conn.close()
+        """Close database connection. Closing twice does no harm."""
+        self._closed = True
+        self.conn.close()
 
     def __enter__(self):
         """Context manager entry."""

@@ -28,6 +28,9 @@ import java.util.Objects;
  * - locale
  * - is_generic
  * - source_file
+ *
+ * After {@link #close()} every lookup throws an IllegalStateException
+ * ("database is closed"), whatever is asked.
  */
 public class DTCDatabaseCore implements AutoCloseable {
     private static final String DEFAULT_DB_PATH = "data/dtc_codes.db";
@@ -53,6 +56,7 @@ public class DTCDatabaseCore implements AutoCloseable {
     private final String locale;
     private final int cacheSize;
     private final Map<String, String> descriptionCache;
+    private volatile boolean closed;
 
     public DTCDatabaseCore() {
         this(DEFAULT_DB_PATH, DEFAULT_LOCALE, DEFAULT_CACHE_SIZE);
@@ -101,6 +105,16 @@ public class DTCDatabaseCore implements AutoCloseable {
             return DriverManager.getConnection("jdbc:sqlite:" + dbPath);
         } catch (SQLException error) {
             throw new RuntimeException("Failed to open database at " + dbPath, error);
+        }
+    }
+
+    /**
+     * First thing in every lookup: a cached code, a blank keyword or a limit
+     * of 0 needs no query, and would be answered on a closed database.
+     */
+    private void checkOpen() {
+        if (closed) {
+            throw new IllegalStateException("database is closed");
         }
     }
 
@@ -207,6 +221,7 @@ public class DTCDatabaseCore implements AutoCloseable {
      * are accepted ("CHEVROLET", "MERCEDES-BENZ", "VW").
      */
     public DTC getDTC(String code, String manufacturer) {
+        checkOpen();
         String normalizedCode = normalizeCode(code);
         if (normalizedCode.isEmpty()) {
             return null;
@@ -244,6 +259,7 @@ public class DTCDatabaseCore implements AutoCloseable {
      * when the vehicle's make is not known.
      */
     public List<DTC> getDefinitions(String code) {
+        checkOpen();
         String normalizedCode = normalizeCode(code);
         if (normalizedCode.isEmpty()) {
             return Collections.emptyList();
@@ -276,6 +292,7 @@ public class DTCDatabaseCore implements AutoCloseable {
     }
 
     public String getDescription(String code, String manufacturer) {
+        checkOpen();
         String normalizedCode = normalizeCode(code);
         if (normalizedCode.isEmpty()) {
             return null;
@@ -310,6 +327,7 @@ public class DTCDatabaseCore implements AutoCloseable {
      * codes with no definition are left out.
      */
     public Map<String, String> getDescriptions(List<String> codes, String manufacturer) {
+        checkOpen();
         Map<String, String> results = new LinkedHashMap<>();
         if (codes == null) {
             return results;
@@ -330,6 +348,7 @@ public class DTCDatabaseCore implements AutoCloseable {
     }
 
     public List<DTC> search(String keyword, int limit) {
+        checkOpen();
         String cleaned = keyword == null ? "" : strip(keyword);
         if (cleaned.isEmpty() || limit <= 0) {
             return Collections.emptyList();
@@ -369,6 +388,7 @@ public class DTCDatabaseCore implements AutoCloseable {
     }
 
     public List<DTC> getByType(char type, int limit) {
+        checkOpen();
         if (limit <= 0) {
             return Collections.emptyList();
         }
@@ -404,6 +424,7 @@ public class DTCDatabaseCore implements AutoCloseable {
     }
 
     public List<DTC> getManufacturerCodes(String manufacturer, int limit) {
+        checkOpen();
         if (limit <= 0) {
             return Collections.emptyList();
         }
@@ -438,6 +459,7 @@ public class DTCDatabaseCore implements AutoCloseable {
     }
 
     public Map<String, Integer> getStatistics() {
+        checkOpen();
         Map<String, Integer> stats = new LinkedHashMap<>();
 
         try {
@@ -495,10 +517,12 @@ public class DTCDatabaseCore implements AutoCloseable {
         descriptionCache.clear();
     }
 
+    /** Close the database connection. Closing twice does no harm. */
     @Override
     public void close() {
+        closed = true;
         try {
-            if (connection != null && !connection.isClosed()) {
+            if (!connection.isClosed()) {
                 connection.close();
             }
         } catch (SQLException error) {

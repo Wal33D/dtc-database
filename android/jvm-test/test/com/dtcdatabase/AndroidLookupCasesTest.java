@@ -88,6 +88,7 @@ public final class AndroidLookupCasesTest {
             test.byTypeCases();
             test.statisticsCases();
             test.cacheClearedDuringLookup();
+            test.openAgainAfterClose();
             test.turkishDefaultLocale();
             test.codeTypeHelpers();
             status = test.report(casesPath);
@@ -337,6 +338,26 @@ public final class AndroidLookupCasesTest {
         } finally {
             cache.set(db, before);
         }
+    }
+
+    /**
+     * Unlike the other three wrappers, a closed Android database is opened
+     * again by the next lookup, as SQLiteOpenHelper does. The one instance of
+     * the app must stay usable.
+     */
+    private void openAgainAfterClose() throws SQLException {
+        String[] codes = {"P0420", "P0300"};
+        db.clearCache();
+        db.getDescription(codes[0]); // in the cache; the other is not
+        db.close();
+        for (String code : codes) {
+            String want = storedDescription(code, "GENERIC");
+            String got = db.getDescription(code);
+            check(want != null && want.equals(got),
+                "after close(), getDescription(" + quote(code) + ") should be " + quote(want) + ", got " + quote(got));
+        }
+        db.close();
+        check(db.searchByKeyword("oxygen", 5).size() == 5, "after close(), a search should open the database again");
     }
 
     /**

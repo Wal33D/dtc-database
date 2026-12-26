@@ -8,6 +8,8 @@
   the databases as they were. It used to build without those rows and replace both shipped files.
 - Nine generic descriptions (`C0559`, `P23A9`, `P25FC`, `P2CB7`, `P2CB8`, `P2D1D` to `P2D20`) use a plain hyphen where they
   had a long dash, so `Detected - Mechanical` finds `P2CB7` too. Every description is now plain ASCII.
+- Python, Java and TypeScript: after `close()` every lookup fails with `database is closed`. A code asked before was still
+  answered from the cache, and a blank search or a limit of 0 gave an empty list. Android still opens the database again.
 
 ## 2026-12-26 - Spelling, Build Checks and Documents
 

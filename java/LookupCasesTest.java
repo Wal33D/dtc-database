@@ -10,6 +10,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -60,6 +61,7 @@ public final class LookupCasesTest {
             test.byTypeCases();
             test.statisticsCases();
             test.cacheClearedDuringLookup();
+            test.closedDatabase(dbPath);
 
             if (!test.failures.isEmpty()) {
                 for (String failure : test.failures) {
@@ -296,6 +298,44 @@ public final class LookupCasesTest {
             }
         } finally {
             cache.set(db, before);
+        }
+    }
+
+    /** After close() every lookup throws the same error, also one that needs no query. */
+    private void closedDatabase(String dbPath) {
+        DTCDatabaseCore closed = new DTCDatabaseCore(dbPath);
+        check(closed.getDescription("P0420") != null, "P0420 should have a description"); // now in the cache
+        closed.close();
+        closed.close(); // twice does no harm
+
+        Map<String, Runnable> lookups = new LinkedHashMap<>();
+        lookups.put("getDescription, cached code", () -> closed.getDescription("P0420"));
+        lookups.put("getDescription, other code", () -> closed.getDescription("P0300"));
+        lookups.put("getDescription, no code", () -> closed.getDescription(null));
+        lookups.put("getDTC", () -> closed.getDTC("P0420"));
+        lookups.put("getDTC, no code", () -> closed.getDTC(null));
+        lookups.put("getDefinitions", () -> closed.getDefinitions("P0420"));
+        lookups.put("getDefinitions, no code", () -> closed.getDefinitions(""));
+        lookups.put("getDescriptions, cached code", () -> closed.getDescriptions(Collections.singletonList("P0420")));
+        lookups.put("getDescriptions, no codes", () -> closed.getDescriptions(Collections.emptyList()));
+        lookups.put("search", () -> closed.search("oxygen"));
+        lookups.put("search, blank keyword", () -> closed.search(" "));
+        lookups.put("search, limit of 0", () -> closed.search("oxygen", 0));
+        lookups.put("getByType", () -> closed.getByType('P'));
+        lookups.put("getByType, limit of 0", () -> closed.getByType('P', 0));
+        lookups.put("getManufacturerCodes", () -> closed.getManufacturerCodes("FORD"));
+        lookups.put("getManufacturerCodes, blank make", () -> closed.getManufacturerCodes(" "));
+        lookups.put("getManufacturerCodes, limit of 0", () -> closed.getManufacturerCodes("FORD", 0));
+        lookups.put("getStatistics", () -> closed.getStatistics());
+        for (Map.Entry<String, Runnable> lookup : lookups.entrySet()) {
+            RuntimeException thrown = null;
+            try {
+                lookup.getValue().run();
+            } catch (RuntimeException error) {
+                thrown = error;
+            }
+            check(thrown instanceof IllegalStateException && "database is closed".equals(thrown.getMessage()),
+                "after close(), " + lookup.getKey() + " should throw \"database is closed\", got " + thrown);
         }
     }
 

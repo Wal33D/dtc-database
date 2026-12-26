@@ -223,6 +223,38 @@ describe('DTCDatabase', () => {
     });
   });
 
+  describe('close', () => {
+    let closed: DTCDatabase;
+
+    beforeAll(() => {
+      closed = new DTCDatabase({ dbPath: path.join(__dirname, '../../data/dtc_codes.db') });
+      expect(closed.getDescription('P0420')).not.toBeNull(); // now in the cache
+      closed.close();
+      closed.close(); // twice does no harm
+    });
+
+    it.each<[string, () => unknown]>([
+      ['getDescription, cached code', () => closed.getDescription('P0420')],
+      ['getDescription, other code', () => closed.getDescription('P0300')],
+      ['getDescription, no code', () => closed.getDescription(null)],
+      ['getDTC', () => closed.getDTC('P0420')],
+      ['getDefinitions', () => closed.getDefinitions('P0420')],
+      ['batchLookup, cached code', () => closed.batchLookup(['P0420'])],
+      ['batchLookup, no codes', () => closed.batchLookup([])],
+      ['search', () => closed.search('oxygen')],
+      ['search, blank keyword', () => closed.search(' ')],
+      ['search, limit of 0', () => closed.search('oxygen', 0)],
+      ['getByType', () => closed.getByType('P')],
+      ['getByType, limit of 0', () => closed.getByType('P', 0)],
+      ['getManufacturerCodes', () => closed.getManufacturerCodes('FORD')],
+      ['getManufacturerCodes, blank make', () => closed.getManufacturerCodes(' ')],
+      ['getManufacturerCodes, limit of 0', () => closed.getManufacturerCodes('FORD', 0)],
+      ['getStatistics', () => closed.getStatistics()]
+    ])('should make every lookup throw: %s', (_name, lookup) => {
+      expect(lookup).toThrow(new Error('database is closed'));
+    });
+  });
+
   describe('readOnly: false', () => {
     const shipped = path.join(__dirname, '../../data/dtc_codes.db');
     let folder: string;
