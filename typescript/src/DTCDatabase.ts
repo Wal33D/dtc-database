@@ -26,9 +26,34 @@ const MANUFACTURER_ALIASES: Record<string, string> = {
   'VW': 'VOLKSWAGEN'
 };
 
+/**
+ * True for the control characters up to the space, U+007F to the no-break
+ * space U+00A0, the other Unicode spaces, and the byte order mark. Written
+ * out, because trim() has a set of its own in every language. All four
+ * wrappers carry this set (docs/API.md, "Lookup Rules");
+ * tests/lookup_cases.json checks each character.
+ */
+function isSpace(c: number): boolean {
+  return c <= 0x0020
+    || (c >= 0x007f && c <= 0x00a0)
+    || c === 0x1680
+    || (c >= 0x2000 && c <= 0x200a)
+    || c === 0x2028 || c === 0x2029 || c === 0x202f || c === 0x205f || c === 0x3000
+    || c === 0xfeff;
+}
+
+/** The text without the spaces around it; see isSpace for what counts as one. */
+function strip(text: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && isSpace(text.charCodeAt(start))) start++;
+  while (end > start && isSpace(text.charCodeAt(end - 1))) end--;
+  return text.slice(start, end);
+}
+
 /** The code as the database stores it; empty for null, which matches no row. */
 function normalizeCode(code: string | null | undefined): string {
-  return (code ?? '').toUpperCase().trim();
+  return strip(code ?? '').toUpperCase();
 }
 
 /**
@@ -37,7 +62,7 @@ function normalizeCode(code: string | null | undefined): string {
  */
 function normalizeManufacturer(manufacturer?: string | null): string | null {
   if (manufacturer === undefined || manufacturer === null) return null;
-  const cleaned = manufacturer.trim().toUpperCase();
+  const cleaned = strip(manufacturer).toUpperCase();
   if (!cleaned) return null;
   return Object.prototype.hasOwnProperty.call(MANUFACTURER_ALIASES, cleaned)
     ? MANUFACTURER_ALIASES[cleaned]
@@ -235,7 +260,7 @@ export class DTCDatabase {
    */
   search(keyword: string, limit: number = 50): DTC[] {
     this.checkOpen();
-    const cleaned = (keyword ?? '').trim();
+    const cleaned = strip(keyword ?? '');
     if (!cleaned || limit <= 0) return [];
 
     const stmt = this.db.prepare(`

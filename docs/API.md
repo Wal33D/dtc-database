@@ -24,7 +24,7 @@ The four wrappers give the same answer for the same input. One table of cases,
 `typescript/`).
 
 - **Codes.** Case and surrounding spaces do not matter: `" p0420 "` is `P0420`.
-  A no-break space, as in text pasted from a web page, counts as a space.
+  [What counts as a space](#what-counts-as-a-space) is the same everywhere.
   Results and batch keys carry the code in upper case. A null (`None`) code is an
   unknown code: a lookup gives nothing and a batch leaves it out.
 - **Without a manufacturer.** Only the standard (`GENERIC`) definition is
@@ -57,6 +57,21 @@ The four wrappers give the same answer for the same input. One table of cases,
   throws `IllegalStateException` and TypeScript throws `Error`. Closing twice
   does no harm. The Android library is different: the app shares one instance,
   so the next lookup opens the database again and answers.
+
+### What counts as a space
+
+These characters are ignored around a code, a manufacturer name and a search
+keyword, in all four wrappers. Inside the text they are kept.
+
+| Characters | What they are |
+|---|---|
+| U+0000 to U+0020 | control characters (tab, line ends, NUL) and the space |
+| U+007F to U+00A0 | delete, more control characters (U+0085, next line) and the no-break space of web pages |
+| U+1680, U+2000 to U+200A, U+202F, U+205F, U+3000 | the other Unicode spaces |
+| U+2028, U+2029 | line and paragraph separator |
+| U+FEFF | byte order mark, at the start of some text files |
+
+Zero-width characters (U+200B to U+200D, U+2060) are not spaces.
 
 ## The mixed list `OTHER`
 

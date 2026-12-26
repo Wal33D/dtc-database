@@ -10,6 +10,8 @@
   had a long dash, so `Detected - Mechanical` finds `P2CB7` too. Every description is now plain ASCII.
 - Python, Java and TypeScript: after `close()` every lookup fails with `database is closed`. A code asked before was still
   answered from the cache, and a blank search or a limit of 0 gave an empty list. Android still opens the database again.
+- All four wrappers ignore the same characters around a code, a make and a search keyword; `docs/API.md` lists them. A byte
+  order mark was ignored only in TypeScript, `U+0085` only in Python, and most control characters only in Java and Android.
 
 ## 2026-12-26 - Spelling, Build Checks and Documents
 

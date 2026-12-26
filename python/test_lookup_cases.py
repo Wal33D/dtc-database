@@ -151,6 +151,32 @@ def _check_by_type(db, conn, case):
     _check_list(conn, label, got, None if row is None else "type = ?", (row,), 100 if limit is None else limit)
 
 
+def _check_spaces(db, case):
+    for point in range(case["from"], case["to"] + 1):
+        c = chr(point)
+        label = f"{case['name']}: U+{point:04X} around"
+        code, make = f"{c}P0420{c}", f"{c}Ford{c}"
+        found = [db.get_dtc("P0420")] if case["space"] else [None]
+
+        assert [db.get_dtc(code)] == found, f"{label} a code: get_dtc gave {db.get_dtc(code)}"
+        assert db.get_description(code) == (found[0] and found[0].description), f"{label} a code: get_description"
+        assert db.get_definitions(code) == (db.get_definitions("P0420") if case["space"] else []), \
+            f"{label} a code: get_definitions"
+        assert db.batch_lookup([code]) == (db.batch_lookup(["P0420"]) if case["space"] else {}), \
+            f"{label} a code: batch_lookup gave {db.batch_lookup([code])}"
+        assert db.search(code) == (db.search("P0420") if case["space"] else []), f"{label} a keyword: search"
+
+        want = db.get_dtc("P1690", "FORD") if case["space"] else None
+        assert db.get_dtc("P1690", make) == want, f"{label} a make: get_dtc gave {db.get_dtc('P1690', make)}"
+        want = db.get_manufacturer_codes("FORD", 3) if case["space"] else []
+        assert db.get_manufacturer_codes(make, 3) == want, f"{label} a make: get_manufacturer_codes"
+
+        if case["space"]:
+            assert db.search(c) == [], f"{label} nothing: a blank keyword should find nothing"
+            assert db.get_dtc(c) is None, f"{label} nothing: a blank code should find nothing"
+            assert db.get_dtc("P0420", c) == found[0], f"{label} nothing: a blank make counts as no make"
+
+
 def _check_statistics(db, conn, cases):
     want = {}
     for case in cases:
@@ -185,6 +211,8 @@ def run_lookup_cases(db_path=DB_PATH, cases_path=CASES_PATH):
             _check_search(db, conn, case)
         for case in cases["by_type"]:
             _check_by_type(db, conn, case)
+        for case in cases["spaces"]:
+            _check_spaces(db, case)
         _check_statistics(db, conn, cases["statistics"])
     finally:
         db.close()

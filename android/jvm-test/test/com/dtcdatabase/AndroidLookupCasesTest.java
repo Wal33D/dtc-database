@@ -19,6 +19,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -86,6 +87,7 @@ public final class AndroidLookupCasesTest {
             test.definitionsCases();
             test.searchCases();
             test.byTypeCases();
+            test.spacesCases();
             test.statisticsCases();
             test.cacheClearedDuringLookup();
             test.openAgainAfterClose();
@@ -176,9 +178,9 @@ public final class AndroidLookupCasesTest {
         return values;
     }
 
-    /** The code as stored. The table has spaces only around a code, so all of them can go. */
+    /** The code as stored: a code is only letters and digits, so everything else can go. */
     private static String plain(String code) {
-        return code == null ? "" : code.replaceAll("[\\s\\p{Z}]", "").toUpperCase(Locale.ROOT);
+        return code == null ? "" : code.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
     }
 
     private String storedDescription(String code, String row) throws SQLException {
@@ -411,6 +413,48 @@ public final class AndroidLookupCasesTest {
             checkList(label, got, c[3] == null ? null : "type = ?",
                 c[2] == null ? 100 : Integer.parseInt(c[2]), c[3]);
         }
+    }
+
+    private void spacesCases() throws SQLException {
+        for (String[] c : section("spaces", "name", "from", "to", "space")) {
+            boolean space = "1".equals(c[3]);
+            for (int point = Integer.parseInt(c[1]); point <= Integer.parseInt(c[2]); point++) {
+                String s = String.valueOf((char) point);
+                String label = c[0] + ": " + String.format("U+%04X", point) + " around ";
+                String code = s + "P0420" + s;
+                String make = s + "Ford" + s;
+
+                check(same(db.getDTC(code), space ? db.getDTC("P0420") : null), label + "a code: getDTC");
+                check(Objects.equals(db.getDescription(code), space ? db.getDescription("P0420") : null),
+                    label + "a code: getDescription");
+                check(same(db.getDefinitions(code), space ? db.getDefinitions("P0420") : null),
+                    label + "a code: getDefinitions");
+                check(db.getDescriptions(Collections.singletonList(code)).keySet()
+                        .equals(space ? Collections.singleton("P0420") : Collections.emptySet()),
+                    label + "a code: getDescriptions");
+                check(same(db.searchByKeyword(code), space ? db.searchByKeyword("P0420") : null), label + "a keyword: searchByKeyword");
+                check(same(db.getDTC("P1690", make), space ? db.getDTC("P1690", "FORD") : null),
+                    label + "a make: getDTC");
+                check(same(db.getManufacturerCodes(make, 3), space ? db.getManufacturerCodes("FORD", 3) : null),
+                    label + "a make: getManufacturerCodes");
+
+                if (space) {
+                    check(db.searchByKeyword(s).isEmpty(), label + "nothing: a blank keyword should find nothing");
+                    check(db.getDTC(s) == null, label + "nothing: a blank code should find nothing");
+                    check(same(db.getDTC("P0420", s), db.getDTC("P0420")),
+                        label + "nothing: a blank make counts as no make");
+                }
+            }
+        }
+    }
+
+    private static boolean same(DTCDatabase.DTC got, DTCDatabase.DTC want) {
+        return Objects.equals(String.valueOf(got), String.valueOf(want));
+    }
+
+    /** The same rows in the same order; null stands for no rows. */
+    private static boolean same(List<DTCDatabase.DTC> got, List<DTCDatabase.DTC> want) {
+        return want == null ? got.isEmpty() : !want.isEmpty() && got.toString().equals(want.toString());
     }
 
     private void statisticsCases() throws SQLException {

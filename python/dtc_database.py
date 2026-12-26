@@ -26,6 +26,21 @@ MANUFACTURER_ALIASES = {
     "VW": "VOLKSWAGEN",
 }
 
+# The characters that count as spaces around a code, a make or a keyword: the
+# control characters up to the space, U+007F to the no-break space U+00A0, the
+# other Unicode spaces, and the byte order mark. Written out, because strip()
+# has a set of its own in every language. All four wrappers carry this set
+# (docs/API.md, "Lookup Rules"); tests/lookup_cases.json checks each character.
+SPACES = "".join(
+    chr(c)
+    for first, last in (
+        (0x0000, 0x0020), (0x007F, 0x00A0), (0x1680, 0x1680), (0x2000, 0x200A),
+        (0x2028, 0x2029), (0x202F, 0x202F), (0x205F, 0x205F), (0x3000, 0x3000),
+        (0xFEFF, 0xFEFF),
+    )
+    for c in range(first, last + 1)
+)
+
 
 @dataclass
 class DTC:
@@ -122,12 +137,12 @@ class DTCDatabase:
 
     def _normalize_code(self, code: Optional[str]) -> str:
         """The code as stored; empty for None, which then matches no row."""
-        return (code or "").upper().strip()
+        return (code or "").strip(SPACES).upper()
 
     def _normalize_manufacturer(self, manufacturer: Optional[str]) -> Optional[str]:
         if manufacturer is None:
             return None
-        cleaned = manufacturer.strip().upper()
+        cleaned = manufacturer.strip(SPACES).upper()
         return MANUFACTURER_ALIASES.get(cleaned, cleaned) or None
 
     def _cache_get(self, key: str) -> Optional[str]:
@@ -303,7 +318,7 @@ class DTCDatabase:
             or less.
         """
         self._check_open()
-        cleaned = keyword.strip() if keyword else ""
+        cleaned = keyword.strip(SPACES) if keyword else ""
         if not cleaned or limit <= 0:
             return []
 
