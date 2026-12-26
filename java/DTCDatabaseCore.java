@@ -104,15 +104,35 @@ public class DTCDatabaseCore implements AutoCloseable {
         }
     }
 
+    /**
+     * The text without the spaces around it. Not trim(), which keeps a
+     * no-break space (U+00A0), common in text pasted from a web page or a PDF.
+     */
+    private static String strip(String text) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && isSpace(text.charAt(start))) {
+            start++;
+        }
+        while (end > start && isSpace(text.charAt(end - 1))) {
+            end--;
+        }
+        return text.substring(start, end);
+    }
+
+    private static boolean isSpace(char c) {
+        return c <= ' ' || Character.isWhitespace(c) || Character.isSpaceChar(c);
+    }
+
     private static String normalizeCode(String code) {
-        return code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
+        return code == null ? "" : strip(code).toUpperCase(Locale.ROOT);
     }
 
     private static String normalizeManufacturer(String manufacturer) {
         if (manufacturer == null) {
             return null;
         }
-        String cleaned = manufacturer.trim().toUpperCase(Locale.ROOT);
+        String cleaned = strip(manufacturer).toUpperCase(Locale.ROOT);
         if (cleaned.isEmpty()) {
             return null;
         }
@@ -310,21 +330,21 @@ public class DTCDatabaseCore implements AutoCloseable {
     }
 
     public List<DTC> search(String keyword, int limit) {
-        if (keyword == null || keyword.trim().isEmpty()) {
-            return Collections.emptyList();
-        }
-        if (limit <= 0) {
+        String cleaned = keyword == null ? "" : strip(keyword);
+        if (cleaned.isEmpty() || limit <= 0) {
             return Collections.emptyList();
         }
 
         List<DTC> results = new ArrayList<>();
-        String searchTerm = "%" + keyword + "%";
+        // % and _ are wildcards in LIKE; the caller means the characters.
+        String escaped = cleaned.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        String searchTerm = "%" + escaped + "%";
 
         try (PreparedStatement statement = connection.prepareStatement(
             "SELECT code, description, type, manufacturer, is_generic, locale " +
                 "FROM dtc_definitions " +
-                "WHERE (code LIKE ? OR description LIKE ?) AND locale = ? " +
-                "ORDER BY is_generic DESC, code ASC " +
+                "WHERE (code LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\') AND locale = ? " +
+                "ORDER BY is_generic DESC, code ASC, manufacturer ASC " +
                 "LIMIT ?"
         )) {
             statement.setString(1, searchTerm);
@@ -360,7 +380,7 @@ public class DTCDatabaseCore implements AutoCloseable {
             "SELECT code, description, type, manufacturer, is_generic, locale " +
                 "FROM dtc_definitions " +
                 "WHERE type = ? AND locale = ? " +
-                "ORDER BY is_generic DESC, code ASC " +
+                "ORDER BY is_generic DESC, code ASC, manufacturer ASC " +
                 "LIMIT ?"
         )) {
             statement.setString(1, normalizedType);

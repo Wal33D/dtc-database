@@ -1,3 +1,4 @@
+import Database from 'better-sqlite3';
 import { DTCDatabase } from '../src/DTCDatabase';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -14,6 +15,17 @@ describe('DTCDatabase', () => {
   afterAll(() => {
     db.close();
   });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  /** Counts the queries db prepares from now on; an answer from the cache prepares none. */
+  const countQueries = (): (() => number) => {
+    const { db: connection } = db as unknown as { db: Database.Database };
+    const prepare = jest.spyOn(connection, 'prepare');
+    return () => prepare.mock.calls.length;
+  };
 
   describe('getDTC', () => {
     it('should retrieve a generic powertrain code', () => {
@@ -66,9 +78,13 @@ describe('DTCDatabase', () => {
     });
 
     it('should cache descriptions', () => {
+      db.clearCache();
+      const queries = countQueries();
       const desc1 = db.getDescription('P0420');
-      const desc2 = db.getDescription('P0420');
-      expect(desc1).toBe(desc2);
+      expect(queries()).toBe(1);
+      const desc2 = db.getDescription(' p0420 ');
+      expect(queries()).toBe(1);
+      expect(desc2).toBe(desc1);
     });
 
     it('should return null for invalid codes', () => {
@@ -92,7 +108,8 @@ describe('DTCDatabase', () => {
 
     it('should respect limit parameter', () => {
       const results = db.search('sensor', 5);
-      expect(results.length).toBeLessThanOrEqual(5);
+      expect(results).toHaveLength(5);
+      expect(db.search('sensor', 6).slice(0, 5)).toEqual(results);
     });
 
     it('should return empty array for no matches', () => {
@@ -197,11 +214,12 @@ describe('DTCDatabase', () => {
 
   describe('clearCache', () => {
     it('should clear the cache', () => {
-      db.getDescription('P0420'); // Populate cache
+      const before = db.getDescription('P0420'); // Populate cache
       db.clearCache();
-      // Cache should be empty but functionality should still work
-      const desc = db.getDescription('P0420');
-      expect(desc).not.toBeNull();
+      const queries = countQueries();
+      // The answer is the same, but it has to come from the database again.
+      expect(db.getDescription('P0420')).toBe(before);
+      expect(queries()).toBe(1);
     });
   });
 

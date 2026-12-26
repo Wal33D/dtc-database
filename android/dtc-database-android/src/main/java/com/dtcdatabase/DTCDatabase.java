@@ -65,6 +65,10 @@ public class DTCDatabase extends SQLiteOpenHelper {
     private static final String COL_MANUFACTURER = "manufacturer";
     private static final String COL_LOCALE = "locale";
     private static final String COL_IS_GENERIC = "is_generic";
+
+    /** Order of search and type lists, the same in the four wrappers: LIMIT must not cut off the generic rows. */
+    private static final String LIST_ORDER =
+            " ORDER BY " + COL_IS_GENERIC + " DESC, " + COL_CODE + " ASC, " + COL_MANUFACTURER + " ASC";
     private static final String GENERIC = "GENERIC";
 
     /**
@@ -167,12 +171,32 @@ public class DTCDatabase extends SQLiteOpenHelper {
     }
 
     /**
+     * The text without the spaces around it. Not trim(), which keeps a
+     * no-break space (U+00A0), common in text pasted from a web page or a PDF.
+     */
+    private static String strip(String text) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && isSpace(text.charAt(start))) {
+            start++;
+        }
+        while (end > start && isSpace(text.charAt(end - 1))) {
+            end--;
+        }
+        return text.substring(start, end);
+    }
+
+    private static boolean isSpace(char c) {
+        return c <= ' ' || Character.isWhitespace(c) || Character.isSpaceChar(c);
+    }
+
+    /**
      * The code as the database stores it: no surrounding spaces, upper case.
      * Empty for null. Locale.ROOT, so a Turkish phone does not turn "i" into
      * a dotted capital that matches nothing.
      */
     static String normalizeCode(String code) {
-        return code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
+        return code == null ? "" : strip(code).toUpperCase(Locale.ROOT);
     }
 
     /**
@@ -183,7 +207,7 @@ public class DTCDatabase extends SQLiteOpenHelper {
         if (manufacturer == null) {
             return null;
         }
-        String cleaned = manufacturer.trim().toUpperCase(Locale.ROOT);
+        String cleaned = strip(manufacturer).toUpperCase(Locale.ROOT);
         if (cleaned.isEmpty()) {
             return null;
         }
@@ -390,31 +414,30 @@ public class DTCDatabase extends SQLiteOpenHelper {
      * Search codes by keyword with custom limit
      * Searches in current locale only
      *
-     * @param keyword Search term (case-insensitive)
+     * @param keyword Search term (case and surrounding spaces do not matter)
      * @param limit Maximum number of results
-     * @return List of matching DTCs
+     * @return List of matching DTCs, generic ones first, then in code order;
+     *         empty for a blank keyword or a limit of 0 or less
      */
     public List<DTC> searchByKeyword(String keyword, int limit) {
         List<DTC> results = new ArrayList<>();
 
-        if (keyword == null || keyword.isEmpty()) {
+        String cleaned = keyword == null ? "" : strip(keyword);
+        if (cleaned.isEmpty() || limit <= 0) {
             return results;
         }
 
         SQLiteDatabase db = getReadableDatabase();
         String query = "SELECT * FROM " + TABLE_NAME +
-                      " WHERE (" + COL_DESCRIPTION + " LIKE ? OR " + COL_CODE + " LIKE ?) " +
-                      " AND " + COL_LOCALE + " = ? LIMIT ?";
-        String searchTerm = "%" + keyword + "%";
+                      " WHERE (" + COL_DESCRIPTION + " LIKE ? ESCAPE '\\' OR " + COL_CODE + " LIKE ? ESCAPE '\\') " +
+                      " AND " + COL_LOCALE + " = ?" + LIST_ORDER + " LIMIT ?";
+        // % and _ are wildcards in LIKE; the caller means the characters.
+        String escaped = cleaned.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        String searchTerm = "%" + escaped + "%";
         Cursor cursor = db.rawQuery(query, new String[]{searchTerm, searchTerm, currentLocale, String.valueOf(limit)});
 
         while (cursor.moveToNext()) {
-            results.add(new DTC(
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_CODE)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_DESCRIPTION)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_TYPE)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_MANUFACTURER))
-            ));
+            results.add(readDTC(cursor));
         }
         cursor.close();
 
@@ -435,25 +458,24 @@ public class DTCDatabase extends SQLiteOpenHelper {
      * Get codes by type with custom limit
      * Returns codes in current locale only
      *
-     * @param type Code type character ('P', 'B', 'C', or 'U')
+     * @param type Code type character ('P', 'B', 'C', or 'U'; case does not matter)
      * @param limit Maximum number of results
-     * @return List of codes
+     * @return List of codes, generic ones first, then in code order
      */
     public List<DTC> getCodesByType(char type, int limit) {
         List<DTC> results = new ArrayList<>();
+        if (limit <= 0) {
+            return results;
+        }
+        String normalizedType = String.valueOf(Character.toUpperCase(type));
 
         SQLiteDatabase db = getReadableDatabase();
         String query = "SELECT * FROM " + TABLE_NAME +
-                      " WHERE " + COL_TYPE + " = ? AND " + COL_LOCALE + " = ? LIMIT ?";
-        Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(type), currentLocale, String.valueOf(limit)});
+                      " WHERE " + COL_TYPE + " = ? AND " + COL_LOCALE + " = ?" + LIST_ORDER + " LIMIT ?";
+        Cursor cursor = db.rawQuery(query, new String[]{normalizedType, currentLocale, String.valueOf(limit)});
 
         while (cursor.moveToNext()) {
-            results.add(new DTC(
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_CODE)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_DESCRIPTION)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_TYPE)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_MANUFACTURER))
-            ));
+            results.add(readDTC(cursor));
         }
         cursor.close();
 
@@ -482,7 +504,7 @@ public class DTCDatabase extends SQLiteOpenHelper {
         List<DTC> results = new ArrayList<>();
 
         String normalizedManufacturer = normalizeManufacturer(manufacturer);
-        if (normalizedManufacturer == null) {
+        if (normalizedManufacturer == null || limit <= 0) {
             return results;
         }
 
@@ -493,12 +515,7 @@ public class DTCDatabase extends SQLiteOpenHelper {
         Cursor cursor = db.rawQuery(query, new String[]{normalizedManufacturer, currentLocale, String.valueOf(limit)});
 
         while (cursor.moveToNext()) {
-            results.add(new DTC(
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_CODE)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_DESCRIPTION)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_TYPE)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_MANUFACTURER))
-            ));
+            results.add(readDTC(cursor));
         }
         cursor.close();
 

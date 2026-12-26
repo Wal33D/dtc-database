@@ -24,7 +24,9 @@ The four wrappers give the same answer for the same input. One table of cases,
 `typescript/`).
 
 - **Codes.** Case and surrounding spaces do not matter: `" p0420 "` is `P0420`.
-  Results and batch keys carry the code in upper case.
+  A no-break space, as in text pasted from a web page, counts as a space.
+  Results and batch keys carry the code in upper case. A null (`None`) code is an
+  unknown code: a lookup gives nothing and a batch leaves it out.
 - **Without a manufacturer.** Only the standard (`GENERIC`) definition is
   returned. A code in a manufacturer-controlled range has no standard
   definition (P1690 has one meaning for Ford and another for GM), so the lookup
@@ -42,6 +44,13 @@ The four wrappers give the same answer for the same input. One table of cases,
   stores: `CHEVROLET` (stored as `CHEVY`), `MERCEDES-BENZ` or `MERCEDES BENZ`
   (stored as `MERCEDES`) and `VW` (stored as `VOLKSWAGEN`). The `manufacturer`
   field of a result is always the stored key.
+- **Search and type lists.** Standard definitions come first, then by code, then by
+  manufacturer; the limit cuts the list after that. Case does not matter in the
+  keyword or the type. `%` and `_` in a keyword are plain characters, not
+  wildcards.
+- **Blank keywords and limits.** Surrounding spaces do not matter in a search
+  keyword. A blank keyword gives an empty list, and so does a limit of 0 or less
+  in a search, type or manufacturer list.
 
 ## Python API (`python/dtc_database.py`)
 

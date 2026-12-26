@@ -108,8 +108,9 @@ class DTCDatabase:
             self.locale = locale
             self.cache.clear()
 
-    def _normalize_code(self, code: str) -> str:
-        return code.upper().strip()
+    def _normalize_code(self, code: Optional[str]) -> str:
+        """The code as stored; empty for None, which then matches no row."""
+        return (code or "").upper().strip()
 
     def _normalize_manufacturer(self, manufacturer: Optional[str]) -> Optional[str]:
         if manufacturer is None:
@@ -146,7 +147,7 @@ class DTCDatabase:
         )
 
     @_locked
-    def get_description(self, code: str, manufacturer: Optional[str] = None) -> Optional[str]:
+    def get_description(self, code: Optional[str], manufacturer: Optional[str] = None) -> Optional[str]:
         """
         Get description for a single DTC code.
 
@@ -176,7 +177,7 @@ class DTCDatabase:
         return dtc.description
 
     @_locked
-    def get_dtc(self, code: str, manufacturer: Optional[str] = None) -> Optional[DTC]:
+    def get_dtc(self, code: Optional[str], manufacturer: Optional[str] = None) -> Optional[DTC]:
         """
         Get complete DTC information.
 
@@ -226,7 +227,7 @@ class DTCDatabase:
         return self._row_to_dtc(row) if row else None
 
     @_locked
-    def get_definitions(self, code: str) -> List[DTC]:
+    def get_definitions(self, code: Optional[str]) -> List[DTC]:
         """
         Get every definition of a code: the standard (generic) one first if
         there is one, then each manufacturer's, in manufacturer order.
@@ -256,7 +257,9 @@ class DTCDatabase:
         return [self._row_to_dtc(row) for row in cursor.fetchall()]
 
     @_locked
-    def batch_lookup(self, codes: List[str], manufacturer: Optional[str] = None) -> Dict[str, str]:
+    def batch_lookup(
+        self, codes: List[Optional[str]], manufacturer: Optional[str] = None
+    ) -> Dict[str, str]:
         """
         Look up multiple codes at once.
 
@@ -266,7 +269,7 @@ class DTCDatabase:
 
         Returns:
             Dictionary mapping uppercase codes to descriptions. Codes with no
-            definition are left out.
+            definition, and None, are left out.
         """
         results: Dict[str, str] = {}
         for code in codes:
@@ -282,23 +285,27 @@ class DTCDatabase:
         Search codes by keyword in code or description.
 
         Args:
-            keyword: Search term.
+            keyword: Search term. Surrounding spaces do not matter.
             limit: Maximum results.
 
         Returns:
-            List of matching DTCs.
+            List of matching DTCs; empty for a blank keyword or a limit of 0
+            or less.
         """
-        if not self.conn or not keyword:
+        cleaned = keyword.strip() if keyword else ""
+        if not self.conn or not cleaned or limit <= 0:
             return []
 
         cursor = self.conn.cursor()
-        search_term = f"%{keyword}%"
+        # % and _ are wildcards in LIKE; the caller means the characters.
+        escaped = cleaned.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        search_term = f"%{escaped}%"
         cursor.execute(
-            """
+            r"""
             SELECT code, description, type, manufacturer, is_generic, locale
             FROM dtc_definitions
-            WHERE (code LIKE ? OR description LIKE ?) AND locale = ?
-            ORDER BY is_generic DESC, code ASC
+            WHERE (code LIKE ? ESCAPE '\' OR description LIKE ? ESCAPE '\') AND locale = ?
+            ORDER BY is_generic DESC, code ASC, manufacturer ASC
             LIMIT ?
             """,
             (search_term, search_term, self.locale, limit),
@@ -316,9 +323,9 @@ class DTCDatabase:
             limit: Maximum results.
 
         Returns:
-            List of DTCs of that type.
+            List of DTCs of that type; empty for a limit of 0 or less.
         """
-        if not self.conn:
+        if not self.conn or limit <= 0:
             return []
 
         cursor = self.conn.cursor()
@@ -327,7 +334,7 @@ class DTCDatabase:
             SELECT code, description, type, manufacturer, is_generic, locale
             FROM dtc_definitions
             WHERE type = ? AND locale = ?
-            ORDER BY is_generic DESC, code ASC
+            ORDER BY is_generic DESC, code ASC, manufacturer ASC
             LIMIT ?
             """,
             (code_type.upper(), self.locale, limit),
@@ -344,9 +351,9 @@ class DTCDatabase:
             limit: Maximum results.
 
         Returns:
-            List of manufacturer-specific DTCs.
+            List of manufacturer-specific DTCs; empty for a limit of 0 or less.
         """
-        if not self.conn:
+        if not self.conn or limit <= 0:
             return []
 
         normalized_manufacturer = self._normalize_manufacturer(manufacturer)

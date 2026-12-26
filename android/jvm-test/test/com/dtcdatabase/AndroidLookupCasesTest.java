@@ -84,6 +84,9 @@ public final class AndroidLookupCasesTest {
             test.manufacturerCodesCases();
             test.batchCases();
             test.definitionsCases();
+            test.searchCases();
+            test.byTypeCases();
+            test.statisticsCases();
             test.cacheClearedDuringLookup();
             test.turkishDefaultLocale();
             test.codeTypeHelpers();
@@ -172,10 +175,15 @@ public final class AndroidLookupCasesTest {
         return values;
     }
 
+    /** The code as stored. The table has spaces only around a code, so all of them can go. */
+    private static String plain(String code) {
+        return code == null ? "" : code.replaceAll("[\\s\\p{Z}]", "").toUpperCase(Locale.ROOT);
+    }
+
     private String storedDescription(String code, String row) throws SQLException {
         List<String> found = stored(
             "SELECT description FROM dtc_definitions WHERE code = ? AND manufacturer = ? AND locale = 'en'",
-            code.trim().toUpperCase(Locale.ROOT), row);
+            plain(code), row);
         return found.isEmpty() ? null : found.get(0);
     }
 
@@ -221,7 +229,7 @@ public final class AndroidLookupCasesTest {
             }
 
             boolean generic = "GENERIC".equals(row);
-            check(dtc.code.equals(code.trim().toUpperCase(Locale.ROOT)), label + ": code is " + quote(dtc.code));
+            check(dtc.code.equals(plain(code)), label + ": code is " + quote(dtc.code));
             check(want.equals(dtc.description), label + " should be " + quote(want) + ", got " + quote(dtc.description));
             check(want.equals(description), label + ": getDescription gave " + quote(description) + ", not " + quote(want));
             check(row.equals(dtc.manufacturer), label + ": manufacturer is " + quote(dtc.manufacturer));
@@ -268,7 +276,7 @@ public final class AndroidLookupCasesTest {
             List<String> want = stored(
                 "SELECT manufacturer || ' | ' || description FROM dtc_definitions WHERE code = ? AND locale = 'en' " +
                     "ORDER BY (manufacturer = 'GENERIC') DESC, manufacturer",
-                code.trim().toUpperCase(Locale.ROOT));
+                plain(code));
 
             List<String> got = new ArrayList<>();
             List<String> makes = new ArrayList<>();
@@ -331,17 +339,87 @@ public final class AndroidLookupCasesTest {
         }
     }
 
+    /**
+     * The rows a list call gave must be the stored rows that match, in list
+     * order, cut at the limit. Without a where clause there must be none.
+     */
+    private void checkList(String label, List<DTCDatabase.DTC> list, String where, int limit, String... params)
+            throws SQLException {
+        List<String> got = new ArrayList<>();
+        boolean flagsMatch = true;
+        for (DTCDatabase.DTC dtc : list) {
+            got.add(dtc.code + " | " + dtc.manufacturer + " | " + dtc.type + " | " + dtc.description);
+            flagsMatch = flagsMatch && dtc.isGeneric() == "GENERIC".equals(dtc.manufacturer);
+        }
+        if (where == null) {
+            check(got.isEmpty(), label + " should be empty, got " + got.size() + " rows");
+            return;
+        }
+
+        List<String> want = stored(
+            "SELECT code || ' | ' || manufacturer || ' | ' || type || ' | ' || description FROM dtc_definitions " +
+                "WHERE " + where + " AND locale = 'en' " +
+                "ORDER BY (manufacturer = 'GENERIC') DESC, code, manufacturer LIMIT " + limit,
+            params);
+        check(!want.isEmpty(), label + ": the case table expects rows, the database has none");
+        check(got.equals(want), label + " should be " + want.size() + " rows from "
+            + (want.isEmpty() ? null : want.get(0)) + ", got " + got.size() + " from "
+            + (got.isEmpty() ? null : got.get(0)));
+        check(flagsMatch, label + ": isGeneric does not match the manufacturer");
+    }
+
+    private void searchCases() throws SQLException {
+        for (String[] c : section("search", "name", "keyword", "limit", "find")) {
+            String keyword = c[1];
+            String find = c[3];
+            String label = c[0] + ": searchByKeyword(" + quote(keyword) + ", limit " + c[2] + ")";
+            List<DTCDatabase.DTC> got = c[2] == null
+                ? db.searchByKeyword(keyword) : db.searchByKeyword(keyword, Integer.parseInt(c[2]));
+            String where = find == null ? null
+                : "(instr(lower(code), lower(?)) > 0 OR instr(lower(description), lower(?)) > 0)";
+            checkList(label, got, where, c[2] == null ? 50 : Integer.parseInt(c[2]), find, find);
+        }
+    }
+
+    private void byTypeCases() throws SQLException {
+        for (String[] c : section("by_type", "name", "type", "limit", "row")) {
+            char type = c[1].charAt(0);
+            String label = c[0] + ": getCodesByType('" + type + "', limit " + c[2] + ")";
+            List<DTCDatabase.DTC> got = c[2] == null
+                ? db.getCodesByType(type) : db.getCodesByType(type, Integer.parseInt(c[2]));
+            checkList(label, got, c[3] == null ? null : "type = ?",
+                c[2] == null ? 100 : Integer.parseInt(c[2]), c[3]);
+        }
+    }
+
+    private void statisticsCases() throws SQLException {
+        Map<String, Integer> want = new HashMap<>();
+        for (String[] c : section("statistics", "name", "count", "where", "android")) {
+            int count = Integer.parseInt(stored(
+                "SELECT COUNT(" + c[1] + ") FROM dtc_definitions WHERE " + c[2] + " AND locale = 'en'").get(0));
+            check(count > 0, c[0] + ": the database has none");
+            for (String[] entry : entries(c[3])) {
+                want.put(entry[1], count);
+            }
+        }
+        check(!want.isEmpty(), "the case table has no statistics for this wrapper");
+        Map<String, Integer> got = db.getStatistics();
+        check(want.equals(got), "getStatistics() should be " + want + ", got " + got);
+    }
+
     private void manufacturerCodesCases() throws SQLException {
-        for (String[] c : section("manufacturer_codes", "make", "row")) {
+        for (String[] c : section("manufacturer_codes", "make", "row", "limit")) {
             String make = c[0];
             String row = c[1];
-            String label = "getManufacturerCodes(" + quote(make) + ")";
+            int limit = c[2] == null ? ALL_ROWS : Integer.parseInt(c[2]);
+            String label = "getManufacturerCodes(" + quote(make) + ", " + limit + ")";
 
             List<String> got = new ArrayList<>();
             boolean sameMake = true;
-            for (DTCDatabase.DTC dtc : db.getManufacturerCodes(make, ALL_ROWS)) {
+            for (DTCDatabase.DTC dtc : db.getManufacturerCodes(make, limit)) {
                 got.add(dtc.code);
-                sameMake = sameMake && dtc.manufacturer.equals(row);
+                sameMake = sameMake && dtc.manufacturer.equals(row)
+                    && dtc.isGeneric() == "GENERIC".equals(row);
             }
 
             if (row == null) {
@@ -350,12 +428,15 @@ public final class AndroidLookupCasesTest {
             }
 
             List<String> want = stored(
-                "SELECT code FROM dtc_definitions WHERE manufacturer = ? AND locale = 'en' ORDER BY code", row);
+                "SELECT code FROM dtc_definitions WHERE manufacturer = ? AND locale = 'en' ORDER BY code LIMIT " + limit, row);
 
             check(!want.isEmpty(), label + ": the case table names make key " + row + ", which has no rows");
             check(got.equals(want), label + " should list the " + want.size() + " " + row + " codes, got " + got.size());
-            check(sameMake, label + ": rows of another make came back");
+            check(sameMake, label + ": rows of another make, or with the wrong isGeneric(), came back");
 
+            if (c[2] != null) {
+                continue;
+            }
             // The default limit of 200 returns the first codes in code order.
             List<String> first = new ArrayList<>();
             for (DTCDatabase.DTC dtc : db.getManufacturerCodes(make)) {

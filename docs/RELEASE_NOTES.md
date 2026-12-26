@@ -1,5 +1,25 @@
 # Release Notes
 
+## 2026-12-26 - The Same Rows from Every Wrapper
+
+### Fixed
+
+- Android: `searchByKeyword` and `getCodesByType` list standard definitions first and then by code, as the other wrappers
+  do. The limit used to cut an unsorted list, so `getCodesByType('P')` gave 100 manufacturer rows and no standard one.
+  The type may be given in lower case.
+- All four wrappers: rows with the same code are listed in manufacturer order.
+- All four wrappers: a search ignores spaces around the keyword, a blank keyword gives an empty list (TypeScript gave the
+  first 50 rows for `""`), and a limit of 0 or less gives an empty list in every list call (a negative one gave every row
+  outside Java).
+- All four wrappers: `%` and `_` in a search keyword match only themselves. `"_"` used to match every row, and `"100%"`
+  every row with `100` in it.
+- Java and Android: a no-break space next to a code, a make or a search keyword is ignored, as Python and TypeScript do.
+  `"P0420\u00a0"` used to find nothing.
+- Python and TypeScript: a null (`None`) code counts as an unknown code, as in Java and Android. One null in a batch used to
+  throw and lose the whole batch.
+- TypeScript: `getManufacturerCodes('GENERIC')` gives standard definitions with `isGeneric: true` and `manufacturer: null`,
+  as `getDTC` does. It said `false` and `"GENERIC"`.
+
 ## 2026-12-26 - Threads and Opening the Database File
 
 ### Fixed

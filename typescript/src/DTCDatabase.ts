@@ -26,6 +26,11 @@ const MANUFACTURER_ALIASES: Record<string, string> = {
   'VW': 'VOLKSWAGEN'
 };
 
+/** The code as the database stores it; empty for null, which matches no row. */
+function normalizeCode(code: string | null | undefined): string {
+  return (code ?? '').toUpperCase().trim();
+}
+
 /**
  * Turn a make name as typed into the key the database stores, or null when
  * no make was given.
@@ -129,8 +134,8 @@ export class DTCDatabase {
    *   gives null. Use getDefinitions to list every meaning.
    * @returns DTC object or null if not found
    */
-  getDTC(code: string, manufacturer?: string | null): DTC | null {
-    const normalizedCode = code.toUpperCase().trim();
+  getDTC(code: string | null | undefined, manufacturer?: string | null): DTC | null {
+    const normalizedCode = normalizeCode(code);
     const normalizedManufacturer = normalizeManufacturer(manufacturer);
 
     if (normalizedManufacturer) {
@@ -163,13 +168,13 @@ export class DTCDatabase {
    * @param code - The diagnostic code
    * @returns Array of DTCs; empty if the code is not in the database
    */
-  getDefinitions(code: string): DTC[] {
+  getDefinitions(code: string | null | undefined): DTC[] {
     const rows = this.db.prepare(`
       SELECT code, description, type, manufacturer
       FROM dtc_definitions
       WHERE code = ? AND locale = 'en'
       ORDER BY (manufacturer = 'GENERIC') DESC, manufacturer ASC
-    `).all(code.toUpperCase().trim()) as DTCRow[];
+    `).all(normalizeCode(code)) as DTCRow[];
 
     return rows.map(row => this.toDTC(row));
   }
@@ -181,8 +186,8 @@ export class DTCDatabase {
    * @param manufacturer - Optional manufacturer name, as for getDTC
    * @returns Description string or null if not found
    */
-  getDescription(code: string, manufacturer?: string | null): string | null {
-    const normalizedCode = code.toUpperCase().trim();
+  getDescription(code: string | null | undefined, manufacturer?: string | null): string | null {
+    const normalizedCode = normalizeCode(code);
     const normalizedManufacturer = normalizeManufacturer(manufacturer);
     const cacheKey = normalizedManufacturer
       ? `${normalizedCode}:${normalizedManufacturer}`
@@ -209,29 +214,28 @@ export class DTCDatabase {
   /**
    * Search DTCs by keyword
    *
-   * @param keyword - Search term
+   * @param keyword - Search term; surrounding spaces do not matter
    * @param limit - Maximum results (default: 50)
-   * @returns Array of matching DTCs
+   * @returns Array of matching DTCs; empty for a blank keyword or a limit of
+   *   0 or less
    */
   search(keyword: string, limit: number = 50): DTC[] {
+    const cleaned = (keyword ?? '').trim();
+    if (!cleaned || limit <= 0) return [];
+
     const stmt = this.db.prepare(`
       SELECT code, description, type, manufacturer
       FROM dtc_definitions
-      WHERE (code LIKE ? OR description LIKE ?) AND locale = 'en'
-      ORDER BY is_generic DESC, code ASC
+      WHERE (code LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\') AND locale = 'en'
+      ORDER BY is_generic DESC, code ASC, manufacturer ASC
       LIMIT ?
     `);
 
-    const searchTerm = `%${keyword}%`;
+    // % and _ are wildcards in LIKE; the caller means the characters.
+    const searchTerm = `%${cleaned.replace(/[\\%_]/g, '\\$&')}%`;
     const results = stmt.all(searchTerm, searchTerm, limit) as DTCRow[];
 
-    return results.map(row => ({
-      code: row.code,
-      description: row.description,
-      type: row.type as DTCType,
-      manufacturer: row.manufacturer === 'GENERIC' ? null : row.manufacturer,
-      isGeneric: row.manufacturer === 'GENERIC'
-    }));
+    return results.map(row => this.toDTC(row));
   }
 
   /**
@@ -240,13 +244,16 @@ export class DTCDatabase {
    * @param codes - Array of diagnostic codes
    * @param manufacturer - Optional manufacturer name, as for getDTC
    * @returns Map of code (trimmed, upper case) to description; codes with no
-   *   definition are left out
+   *   definition, and null, are left out
    */
-  batchLookup(codes: string[], manufacturer?: string | null): Map<string, string> {
+  batchLookup(
+    codes: (string | null | undefined)[],
+    manufacturer?: string | null
+  ): Map<string, string> {
     const results = new Map<string, string>();
 
     for (const code of codes) {
-      const normalizedCode = code.toUpperCase().trim();
+      const normalizedCode = normalizeCode(code);
       const description = this.getDescription(normalizedCode, manufacturer);
       if (description) {
         results.set(normalizedCode, description);
@@ -264,23 +271,19 @@ export class DTCDatabase {
    * @returns Array of DTCs of the specified type
    */
   getByType(type: DTCType, limit: number = 100): DTC[] {
+    if (limit <= 0) return [];
+
     const stmt = this.db.prepare(`
       SELECT code, description, type, manufacturer
       FROM dtc_definitions
       WHERE type = ? AND locale = 'en'
-      ORDER BY is_generic DESC, code ASC
+      ORDER BY is_generic DESC, code ASC, manufacturer ASC
       LIMIT ?
     `);
 
     const results = stmt.all(type.toUpperCase(), limit) as DTCRow[];
 
-    return results.map(row => ({
-      code: row.code,
-      description: row.description,
-      type: row.type as DTCType,
-      manufacturer: row.manufacturer === 'GENERIC' ? null : row.manufacturer,
-      isGeneric: row.manufacturer === 'GENERIC'
-    }));
+    return results.map(row => this.toDTC(row));
   }
 
   /**
@@ -293,7 +296,7 @@ export class DTCDatabase {
    */
   getManufacturerCodes(manufacturer: string, limit: number = 200): DTC[] {
     const normalizedManufacturer = normalizeManufacturer(manufacturer);
-    if (!normalizedManufacturer) return [];
+    if (!normalizedManufacturer || limit <= 0) return [];
 
     const stmt = this.db.prepare(`
       SELECT code, description, type, manufacturer
@@ -305,13 +308,7 @@ export class DTCDatabase {
 
     const results = stmt.all(normalizedManufacturer, limit) as DTCRow[];
 
-    return results.map(row => ({
-      code: row.code,
-      description: row.description,
-      type: row.type as DTCType,
-      manufacturer: row.manufacturer,
-      isGeneric: false
-    }));
+    return results.map(row => this.toDTC(row));
   }
 
   /**

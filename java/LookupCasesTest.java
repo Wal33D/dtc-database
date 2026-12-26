@@ -56,6 +56,9 @@ public final class LookupCasesTest {
             test.manufacturerCodesCases();
             test.batchCases();
             test.definitionsCases();
+            test.searchCases();
+            test.byTypeCases();
+            test.statisticsCases();
             test.cacheClearedDuringLookup();
 
             if (!test.failures.isEmpty()) {
@@ -118,11 +121,32 @@ public final class LookupCasesTest {
         return entries;
     }
 
+    /** One column of the rows a query on the database returns. */
+    private List<String> stored(String sql, String... params) throws SQLException {
+        List<String> values = new ArrayList<>();
+        try (PreparedStatement statement = raw.prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                statement.setString(i + 1, params[i]);
+            }
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    values.add(resultSet.getString(1));
+                }
+            }
+        }
+        return values;
+    }
+
+    /** The code as stored. The table has spaces only around a code, so all of them can go. */
+    private static String plain(String code) {
+        return code == null ? "" : code.replaceAll("[\\s\\p{Z}]", "").toUpperCase(Locale.ROOT);
+    }
+
     private String storedDescription(String code, String row) throws SQLException {
         try (PreparedStatement statement = raw.prepareStatement(
             "SELECT description FROM dtc_definitions WHERE code = ? AND manufacturer = ? AND locale = 'en'"
         )) {
-            statement.setString(1, code.trim().toUpperCase(Locale.ROOT));
+            statement.setString(1, plain(code));
             statement.setString(2, row);
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() ? resultSet.getString(1) : null;
@@ -163,7 +187,7 @@ public final class LookupCasesTest {
             }
 
             boolean generic = "GENERIC".equals(row);
-            check(dtc.code.equals(code.trim().toUpperCase(Locale.ROOT)), label + ": code is " + quote(dtc.code));
+            check(dtc.code.equals(plain(code)), label + ": code is " + quote(dtc.code));
             check(want.equals(dtc.description), label + " should be " + quote(want) + ", got " + quote(dtc.description));
             check(want.equals(description), label + ": getDescription gave " + quote(description) + ", not " + quote(want));
             check(Objects.equals(dtc.manufacturer, generic ? null : row), label + ": manufacturer is " + quote(dtc.manufacturer));
@@ -206,7 +230,7 @@ public final class LookupCasesTest {
                 "SELECT manufacturer, description FROM dtc_definitions WHERE code = ? AND locale = 'en' " +
                     "ORDER BY (manufacturer = 'GENERIC') DESC, manufacturer"
             )) {
-                statement.setString(1, code.trim().toUpperCase(Locale.ROOT));
+                statement.setString(1, plain(code));
                 try (ResultSet resultSet = statement.executeQuery()) {
                     while (resultSet.next()) {
                         want.add(resultSet.getString(1) + " | " + resultSet.getString(2));
@@ -275,17 +299,87 @@ public final class LookupCasesTest {
         }
     }
 
+    /**
+     * The rows a list call gave must be the stored rows that match, in list
+     * order, cut at the limit. Without a where clause there must be none.
+     */
+    private void checkList(String label, List<DTCDatabaseCore.DTC> list, String where, int limit, String... params)
+            throws SQLException {
+        List<String> got = new ArrayList<>();
+        boolean flagsMatch = true;
+        for (DTCDatabaseCore.DTC dtc : list) {
+            got.add(dtc.code + " | " + (dtc.manufacturer == null ? "GENERIC" : dtc.manufacturer) + " | " + dtc.type + " | " + dtc.description);
+            flagsMatch = flagsMatch && dtc.isGeneric == (dtc.manufacturer == null);
+        }
+        if (where == null) {
+            check(got.isEmpty(), label + " should be empty, got " + got.size() + " rows");
+            return;
+        }
+
+        List<String> want = stored(
+            "SELECT code || ' | ' || manufacturer || ' | ' || type || ' | ' || description FROM dtc_definitions " +
+                "WHERE " + where + " AND locale = 'en' " +
+                "ORDER BY (manufacturer = 'GENERIC') DESC, code, manufacturer LIMIT " + limit,
+            params);
+        check(!want.isEmpty(), label + ": the case table expects rows, the database has none");
+        check(got.equals(want), label + " should be " + want.size() + " rows from "
+            + (want.isEmpty() ? null : want.get(0)) + ", got " + got.size() + " from "
+            + (got.isEmpty() ? null : got.get(0)));
+        check(flagsMatch, label + ": isGeneric does not match the manufacturer");
+    }
+
+    private void searchCases() throws SQLException {
+        for (String[] c : section("search", "name", "keyword", "limit", "find")) {
+            String keyword = c[1];
+            String find = c[3];
+            String label = c[0] + ": search(" + quote(keyword) + ", limit " + c[2] + ")";
+            List<DTCDatabaseCore.DTC> got = c[2] == null
+                ? db.search(keyword) : db.search(keyword, Integer.parseInt(c[2]));
+            String where = find == null ? null
+                : "(instr(lower(code), lower(?)) > 0 OR instr(lower(description), lower(?)) > 0)";
+            checkList(label, got, where, c[2] == null ? 50 : Integer.parseInt(c[2]), find, find);
+        }
+    }
+
+    private void byTypeCases() throws SQLException {
+        for (String[] c : section("by_type", "name", "type", "limit", "row")) {
+            char type = c[1].charAt(0);
+            String label = c[0] + ": getByType('" + type + "', limit " + c[2] + ")";
+            List<DTCDatabaseCore.DTC> got = c[2] == null
+                ? db.getByType(type) : db.getByType(type, Integer.parseInt(c[2]));
+            checkList(label, got, c[3] == null ? null : "type = ?",
+                c[2] == null ? 100 : Integer.parseInt(c[2]), c[3]);
+        }
+    }
+
+    private void statisticsCases() throws SQLException {
+        Map<String, Integer> want = new HashMap<>();
+        for (String[] c : section("statistics", "name", "count", "where", "java")) {
+            int count = Integer.parseInt(stored(
+                "SELECT COUNT(" + c[1] + ") FROM dtc_definitions WHERE " + c[2] + " AND locale = 'en'").get(0));
+            check(count > 0, c[0] + ": the database has none");
+            for (String[] entry : entries(c[3])) {
+                want.put(entry[1], count);
+            }
+        }
+        check(!want.isEmpty(), "the case table has no statistics for this wrapper");
+        Map<String, Integer> got = db.getStatistics();
+        check(want.equals(got), "getStatistics() should be " + want + ", got " + got);
+    }
+
     private void manufacturerCodesCases() throws SQLException {
-        for (String[] c : section("manufacturer_codes", "make", "row")) {
+        for (String[] c : section("manufacturer_codes", "make", "row", "limit")) {
             String make = c[0];
             String row = c[1];
-            String label = "getManufacturerCodes(" + quote(make) + ")";
+            int limit = c[2] == null ? ALL_ROWS : Integer.parseInt(c[2]);
+            String label = "getManufacturerCodes(" + quote(make) + ", " + limit + ")";
 
             List<String> got = new ArrayList<>();
             boolean sameMake = true;
-            for (DTCDatabaseCore.DTC dtc : db.getManufacturerCodes(make, ALL_ROWS)) {
+            for (DTCDatabaseCore.DTC dtc : db.getManufacturerCodes(make, limit)) {
                 got.add(dtc.code);
-                sameMake = sameMake && Objects.equals(dtc.manufacturer, row);
+                sameMake = sameMake && Objects.equals(dtc.manufacturer, "GENERIC".equals(row) ? null : row)
+                    && dtc.isGeneric == "GENERIC".equals(row);
             }
 
             if (row == null) {
@@ -295,7 +389,7 @@ public final class LookupCasesTest {
 
             List<String> want = new ArrayList<>();
             try (PreparedStatement statement = raw.prepareStatement(
-                "SELECT code FROM dtc_definitions WHERE manufacturer = ? AND locale = 'en' ORDER BY code"
+                "SELECT code FROM dtc_definitions WHERE manufacturer = ? AND locale = 'en' ORDER BY code LIMIT " + limit
             )) {
                 statement.setString(1, row);
                 try (ResultSet resultSet = statement.executeQuery()) {
@@ -307,7 +401,7 @@ public final class LookupCasesTest {
 
             check(!want.isEmpty(), label + ": the case table names make key " + row + ", which has no rows");
             check(got.equals(want), label + " should list the " + want.size() + " " + row + " codes, got " + got.size());
-            check(sameMake, label + ": rows of another make came back");
+            check(sameMake, label + ": rows of another make, or with the wrong isGeneric, came back");
         }
     }
 }

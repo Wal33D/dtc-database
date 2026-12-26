@@ -56,9 +56,9 @@ def _check_lookup(db, conn, case):
 
 
 def _check_manufacturer_codes(db, conn, case):
-    make, row = case["make"], case["row"]
-    label = f"get_manufacturer_codes({make!r})"
-    got = db.get_manufacturer_codes(make, limit=ALL_ROWS)
+    make, row, limit = case["make"], case["row"], case.get("limit", ALL_ROWS)
+    label = f"get_manufacturer_codes({make!r}, limit={limit})"
+    got = db.get_manufacturer_codes(make, limit=limit)
 
     if row is None:
         assert got == [], f"{label} should be empty, got {len(got)} rows"
@@ -68,14 +68,17 @@ def _check_manufacturer_codes(db, conn, case):
         r[0]
         for r in conn.execute(
             "SELECT code FROM dtc_definitions "
-            "WHERE manufacturer = ? AND locale = 'en' ORDER BY code",
-            (row,),
+            "WHERE manufacturer = ? AND locale = 'en' ORDER BY code LIMIT ?",
+            (row, limit),
         )
     ]
     assert want, f"the case table names make key {row}, which has no rows in the database"
     assert [dtc.code for dtc in got] == want, \
         f"{label} should list the {len(want)} {row} codes, got {len(got)}"
-    assert all(dtc.manufacturer == row for dtc in got), f"{label}: rows of another make came back"
+    generic = row == "GENERIC"
+    assert all(dtc.manufacturer == (None if generic else row) for dtc in got), \
+        f"{label}: rows of another make came back"
+    assert all(dtc.is_generic == generic for dtc in got), f"{label}: is_generic should be {generic}"
 
 
 def _check_batch(db, conn, case):
@@ -95,7 +98,7 @@ def _check_definitions(db, conn, case):
             "SELECT manufacturer, description FROM dtc_definitions "
             "WHERE code = ? AND locale = 'en' "
             "ORDER BY (manufacturer = 'GENERIC') DESC, manufacturer",
-            (code.strip().upper(),),
+            ((code or "").strip().upper(),),
         )
     ]
     got = [(dtc.manufacturer or "GENERIC", dtc.description) for dtc in db.get_definitions(code)]
@@ -108,6 +111,56 @@ def _check_definitions(db, conn, case):
         assert got == [], f"{label} should be empty, got {got!r}"
     for make in includes:
         assert make in makes, f"{label} should include {make}, got {makes!r}"
+
+
+def _check_list(conn, label, got, where, params, limit):
+    """got must be the stored rows that match, in list order, cut at limit; where None: no rows."""
+    if where is None:
+        assert got == [], f"{label} should be empty, got {len(got)} rows"
+        return
+    want = [
+        tuple(r)
+        for r in conn.execute(
+            "SELECT code, manufacturer, description, type FROM dtc_definitions "
+            f"WHERE {where} AND locale = 'en' "
+            "ORDER BY (manufacturer = 'GENERIC') DESC, code, manufacturer LIMIT ?",
+            (*params, limit),
+        )
+    ]
+    assert want, f"{label}: the case table expects rows, the database has none"
+    rows = [(dtc.code, dtc.manufacturer or "GENERIC", dtc.description, dtc.type) for dtc in got]
+    assert rows == want, \
+        f"{label} should be {len(want)} rows from {want[0]}, got {len(rows)} from {rows[:1]}"
+    assert all(dtc.is_generic == (dtc.manufacturer is None) for dtc in got), \
+        f"{label}: is_generic does not match the manufacturer"
+
+
+def _check_search(db, conn, case):
+    keyword, find, limit = case["keyword"], case["find"], case.get("limit")
+    label = f"{case['name']}: search({keyword!r}, limit={limit})"
+    got = db.search(keyword) if limit is None else db.search(keyword, limit)
+    where = None if find is None else \
+        "(instr(lower(code), lower(?)) > 0 OR instr(lower(description), lower(?)) > 0)"
+    _check_list(conn, label, got, where, (find, find), 50 if limit is None else limit)
+
+
+def _check_by_type(db, conn, case):
+    code_type, row, limit = case["type"], case["row"], case.get("limit")
+    label = f"{case['name']}: get_by_type({code_type!r}, limit={limit})"
+    got = db.get_by_type(code_type) if limit is None else db.get_by_type(code_type, limit)
+    _check_list(conn, label, got, None if row is None else "type = ?", (row,), 100 if limit is None else limit)
+
+
+def _check_statistics(db, conn, cases):
+    want = {}
+    for case in cases:
+        count = conn.execute(
+            f"SELECT COUNT({case['count']}) FROM dtc_definitions WHERE {case['where']} AND locale = 'en'"
+        ).fetchone()[0]
+        assert count > 0, f"{case['name']}: the database has none"
+        want.update((key, count) for key in case["python"])
+    got = db.get_statistics()
+    assert got == want, f"get_statistics() should be {want}, got {got}"
 
 
 def run_lookup_cases(db_path=DB_PATH, cases_path=CASES_PATH):
@@ -128,11 +181,16 @@ def run_lookup_cases(db_path=DB_PATH, cases_path=CASES_PATH):
             _check_batch(db, conn, case)
         for case in cases["definitions"]:
             _check_definitions(db, conn, case)
+        for case in cases["search"]:
+            _check_search(db, conn, case)
+        for case in cases["by_type"]:
+            _check_by_type(db, conn, case)
+        _check_statistics(db, conn, cases["statistics"])
     finally:
         db.close()
         conn.close()
 
-    return sum(len(cases[name]) for name in ("lookup", "manufacturer_codes", "batch", "definitions"))
+    return sum(len(section) for name, section in cases.items() if name != "about")
 
 
 if __name__ == "__main__":
