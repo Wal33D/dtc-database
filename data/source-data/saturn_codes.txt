@@ -13,7 +13,7 @@ P1115 - Engine Coolant Temperature ECT Sensor Circuit Intermittent High Voltage
 P1116 - ECT Signal Unstable Or Intermittent
 P1117 - Engine Coolant Temp Signal Out-Of-Range Low
 P1118 - Engine Coolant Temp Signal Out Of Range High
-P1119 - ECT Signal Out Of Rage With TFT Sensor
+P1119 - ECT Signal Out Of Range With TFT Sensor
 P1120 - Throttle Position TP Sensor 1 Circuit
 P1121 - TP Sensor Circuit Intermittent High Voltage
 P1122 - TP Sensor Circuit Intermittent Low Voltage
@@ -64,7 +64,7 @@ P1215 - Ground Fault Detection Indicated
 P1216 - Fuel Solenoid Response Time Too Short
 P1217 - Fuel Solenoid Response Time Too Long
 P1218 - Injection Pump Calibration Circuit
-P1219 - Throttle Position Sensor Refernce Voltage
+P1219 - Throttle Position Sensor Reference Voltage
 P1220 - Throttle Position TP Sensor 2 Circuit
 P1221 - Throttle Position TP Sensor 1-2 Correlation
 P1222 - Injector Control Circuit Intermittent
@@ -73,7 +73,7 @@ P1228 - Injector Circuit Cylinder 3 Intermittent
 P1231 - Injector Circuit Cylinder 4 Intermittent
 P1234 - Injector Circuit Cylinder 5 Intermittent
 P1237 - Injector Circuit Cylinder 6 Intermittent
-P1240 - Injector Circuit Cyllinder 7 Intermittent
+P1240 - Injector Circuit Cylinder 7 Intermittent
 P1243 - Injector Circuit Cylinder 8 Intermittent
 P1245 - Intake Plenum Switchover Valve
 P1250 - Early Fuel Evaporation Heater Circuit
@@ -110,7 +110,7 @@ P1335 - CKP Circuit
 P1336 - Crankshaft Position CKP System Variation Not Learned
 P1345 - CKP CMP Correlation
 P1346 - Intake Camshaft Position CMP Sensor System Performance
-P1350 - Ignition Contol System
+P1350 - Ignition Control System
 P1351 - IC Circuit High Voltage
 P1352 - IC Output High Pulse Detected When Grounded Cyl.2
 P1353 - IC Output High Pulse Detected When Grounded Cyl.3
@@ -171,7 +171,7 @@ P1450 - Barometric Pressure Sensor Circuit
 P1451 - Barometric Pressure Sensor Performance
 P1460 - Cooling Fan Control System
 P1480 - Cooling Fan 1 Control Circuit High
-P1483 - Engine Coolilng System Performance
+P1483 - Engine Cooling System Performance
 P1500 - Starter Signal Circuit
 P1501 - Vehicle Speed Sensor Circuit Intermittent
 P1502 - Theft Deterrent System No Password Received
@@ -198,7 +198,7 @@ P1527 - Transmission Range Pressure Switch Comparison
 P1528 - Governor
 P1529 - Heated Windshield Request Problem
 P1530 - Ignition Timing Adjustment Switch Circuit
-P1531 - A/C Low Side Temerature Sensor Fault
+P1531 - A/C Low Side Temperature Sensor Fault
 P1532 - A/C Evaporator Temperature Sensor Circuit Low Voltage
 P1533 - A/C Evaporator Temperature Sensor Circuit High Voltage
 P1534 - A/C High Side Temperature Sensor Low Voltage
@@ -219,7 +219,7 @@ P1548 - A/C Recirculation Circuit
 P1554 - Cruise Engaged Circuit High Voltage
 P1555 - Electronic Variable Orifice Output
 P1558 - Cruise Control Servo Indicates Low
-P1559 - Cruise Control Power Mangement Mode
+P1559 - Cruise Control Power Management Mode
 P1560 - Cruise Control System Transaxle Not In Drive
 P1561 - Cruise Vent Solenoid
 P1562 - Cruise Vacuum Solenoid
@@ -251,13 +251,13 @@ P1587 - Cruise Control Clutch Control Circuit Low
 P1588 - Cruise Control Clutch Control Circuit High
 P1599 - Engine Stall Or Near Stall Detected
 P1600 - PCM Battery
-P1601 - Serial Communication Problem With Devise 1
+P1601 - Serial Communication Problem With Device 1
 P1602 - Loss Of EBTCM Serial Data
 P1603 - Loss Of SDM Serial Data
 P1604 - Loss Of IPC Serial Data
 P1605 - Loss Of HVAX Serial Data
 P1606 - Serial Communication Problem With Device 6
-P1607 - Serial Communication Problem With Devise 7
+P1607 - Serial Communication Problem With Device 7
 P1608 - Serial Communication Problem With Device 8
 P1609 - Loss Of TCS Serial Data
 P1610 - Loss Of PZM Serial Data
@@ -335,7 +335,7 @@ P1690 - ECM Loop Overrun
 P1691 - Coolant Gage Circuit Low Voltage
 P1692 - Coolant Gage Circuit High Voltage
 P1693 - Tachometer Circuit Low Voltage
-P1694 - Tachometer Circuit High Voltag
+P1694 - Tachometer Circuit High Voltage
 P1695 - Remote Keyless Entry Circuit Low
 P1696 - Remote Keyless Entry Voltage High
 P1700 - Transmission MIL Request
@@ -363,7 +363,7 @@ P1815 - Transmission Range Switch Start In Wrong Range
 P1816 - TFP Valve Position Switch Park Neutral With Drive Ratio
 P1817 - TFP Valve Position Switch Reverse With Drive Ratio
 P1818 - TFP Valve Position Switch Drive Without Drive Ratio
-P1819 - Internal Mode Swtich No Start Wrong Range
+P1819 - Internal Mode Switch No Start Wrong Range
 P1820 - Internal Mode Switch Circuit A Low
 P1822 - Internal Mode Switch Circuit B High
 P1823 - Internal Mode Switch Circuit P Low

@@ -173,14 +173,14 @@ B0123 - Pedestrian Alert Speaker B
 B0124 - Night Vision Camera
 B0125 - Night Vision Control Module
 B0126 - Driver Monitoring Camera
-B0127 - DC/AC Converter A High Voltage Power Outlet “A” Circuit/Open
-B0128 - DC/AC Converter A High Voltage Power Outlet “B” Circuit/Open
-B0129 - DC/AC Converter A High Voltage Power Outlet “C” Circuit/Open
-B012A - DC/AC Converter A High Voltage Power Outlet “D” Circuit/Open
-B012B - DC/AC Converter A High Voltage Power Outlet “E” Circuit/Open
-B012C - DC/AC Converter A High Voltage Power Outlet Control Module “A”
-B012D - DC/AC Converter A High Voltage Power Outlet Control Module “B”
-B012E - DC/AC Converter A High Voltage Power Outlet Control Module “C”
+B0127 - DC/AC Converter A High Voltage Power Outlet "A" Circuit/Open
+B0128 - DC/AC Converter A High Voltage Power Outlet "B" Circuit/Open
+B0129 - DC/AC Converter A High Voltage Power Outlet "C" Circuit/Open
+B012A - DC/AC Converter A High Voltage Power Outlet "D" Circuit/Open
+B012B - DC/AC Converter A High Voltage Power Outlet "E" Circuit/Open
+B012C - DC/AC Converter A High Voltage Power Outlet Control Module "A"
+B012D - DC/AC Converter A High Voltage Power Outlet Control Module "B"
+B012E - DC/AC Converter A High Voltage Power Outlet Control Module "C"
 B012F - A/V Sensor Washer Fluid A Control Circuit
 B0130 - A/V Sensor Washer Fluid B Control Circuit
 B0131 - A/V Sensor Washer Fluid C Control Circuit

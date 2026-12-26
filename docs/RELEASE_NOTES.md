@@ -1,5 +1,13 @@
 # Release Notes
 
+## 2026-12-26 - Spelling, Build Checks and Documents
+
+### Fixed
+
+- Misspelled and run-together words in the descriptions are corrected, so a keyword search finds those rows: `Coolilng`,
+  `Exceedence`, `Airintake`, `CircuitRange` and about 30 more. Curly quotes are now plain quotes (`"A"`). Only the
+  spelling changed; no code was added, removed or given another meaning.
+
 ## 2026-12-26 - The Same Rows from Every Wrapper
 
 ### Fixed

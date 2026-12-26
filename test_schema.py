@@ -53,6 +53,16 @@ REVIEWED_GENERIC_OVERRIDES = {
     ('DODGE', 'P0601'),   # Internal PCM Controller Failure
 }
 
+# Misspelled and run-together words the source lists once held. A keyword search
+# for the right word missed every one of these rows.
+MISSPELLED_WORDS = [
+    'Acutator', 'Airintake', 'AlternativeFuel', 'Auxillary', 'BCircuit', 'CircuitRange', 'Contol',
+    'Coolair', 'Coolilng', 'Cyllinder', 'Devise', 'Dirver', 'Exceedence', 'Failied', 'Gound',
+    'Immobilzed', 'Insufficent', 'Intermitttent', 'InternalTemperature', 'Mangement', 'Maniforld',
+    'MasterModule', 'Perfomance', 'Performace', 'Postion', 'Rage', 'Refernce', 'RightRear', 'Swtich',
+    'Temerature', 'Thermister', 'Unregestered', 'Voltag',
+]
+
 # Every place that quotes a count from the database: (pattern, which count).
 # The pattern's one group is the number as written there.
 ANDROID_WRAPPER = 'android/dtc-database-android/src/main/java/com/dtcdatabase/DTCDatabase.java'
@@ -278,6 +288,38 @@ def test_descriptions():
             print(f"  ✗ FAIL: build_database.py refused {line!r}: {error}")
             return False
     print("  ✓ PASS: The build fails on a description that starts with a code number")
+    return True
+
+
+def spelling_problems(rows):
+    """The (code, manufacturer, description) rows with a listed misspelling or a curly quote"""
+    wrong = re.compile(r'\b(' + '|'.join(MISSPELLED_WORDS) + r')\b|[\u2018\u2019\u201c\u201d]', re.IGNORECASE)
+    return [row for row in rows if wrong.search(row[2])]
+
+
+def test_spelling():
+    """A keyword search finds every row about its keyword"""
+    print("\n=== Testing Spelling ===\n")
+    print("Test 18: Checking no description holds a known misspelling or a curly quote...")
+
+    # The check itself: whole words only, in any case
+    for text, wrong in (('Engine COOLILNG System', True), ('Sensor \u201cA\u201d Circuit', True),
+                        ('Tachometer Circuit High Voltage', False), ('Coverage "A" Range', False)):
+        if bool(spelling_problems([('P0001', 'GENERIC', text)])) != wrong:
+            print(f"  ✗ FAIL: the check reads {text!r} wrongly")
+            return False
+
+    conn = sqlite3.connect(DB_PATH)
+    rows = conn.execute(
+        "SELECT code, manufacturer, description FROM dtc_definitions ORDER BY code, manufacturer").fetchall()
+    conn.close()
+    problems = spelling_problems(rows)
+    if problems:
+        print(f"  ✗ FAIL: {len(problems)} descriptions are misspelled or use curly quotes")
+        for code, manufacturer, description in problems[:5]:
+            print(f"    {manufacturer} {code}: '{description}'")
+        return False
+    print(f"  ✓ PASS: none of {len(MISSPELLED_WORDS)} known misspellings and no curly quote in {len(rows):,} rows")
     return True
 
 
@@ -654,6 +696,7 @@ if __name__ == '__main__':
         test_shipped_copies,
         test_brand_families,
         test_descriptions,
+        test_spelling,
         test_generic_ranges,
         test_generic_overrides,
         test_duplicates,

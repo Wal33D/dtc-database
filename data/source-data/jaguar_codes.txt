@@ -91,9 +91,9 @@ P1393 - Variable Valve Timing Solenoid A Circuit High Input
 P1396 - Variable Valve Timing Solenoid B Circuit
 P1397 - Variable Valve Timing Solenoid B Circuit Low Input
 P1398 - Variable Valve Timing Solenoid B Circuit High Input
-P1400 - Exhaust Gas Recirculation Valve Postion Control
-P1401 - Exhaust Gas Recirculation Valve Postion Circuit
-P1408 - Exhaust Gas Recirculation Thermister
+P1400 - Exhaust Gas Recirculation Valve Position Control
+P1401 - Exhaust Gas Recirculation Valve Position Circuit
+P1408 - Exhaust Gas Recirculation Thermistor
 P1409 - Exhaust Gas Recirculation Valve Circuit
 P1440 - Purge Valve Stuck Open
 P1441 - ELC System 1

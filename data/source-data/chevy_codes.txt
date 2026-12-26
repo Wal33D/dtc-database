@@ -14,7 +14,7 @@ P1115 - Engine Coolant Temperature (ECT) Sensor Circuit Intermittent High Voltag
 P1116 - ECT Signal Unstable Or Intermittent
 P1117 - Engine Coolant Temp Signal Out-Of-Range Low
 P1118 - Engine Coolant Temp Signal Out-Of Range High
-P1119 - ECT Signal Out Of Rage With TFT Sensor
+P1119 - ECT Signal Out Of Range With TFT Sensor
 P1120 - Throttle Position (TP) Sensor 1 Circuit
 P1121 - TP Sensor Circuit Intermittent High Voltage
 P1122 - TP Sensor Circuit Intermittent Low Voltage
@@ -172,7 +172,7 @@ P1450 - Barometric Pressure Sensor Circuit
 P1451 - Barometric Pressure Sensor Performance
 P1460 - Cooling Fan Control System
 P1480 - Cooling Fan 1 Control Circuit High
-P1483 - Engine Coolilng System Performance
+P1483 - Engine Cooling System Performance
 P1500 - Starter Signal Circuit
 P1501 - Vehicle Speed Sensor Circuit Intermittent
 P1502 - Theft Deterrent System No Password Received
