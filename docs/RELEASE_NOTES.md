@@ -7,6 +7,9 @@
 - Misspelled and run-together words in the descriptions are corrected, so a keyword search finds those rows: `Coolilng`,
   `Exceedence`, `Airintake`, `CircuitRange` and about 30 more. Curly quotes are now plain quotes (`"A"`). Only the
   spelling changed; no code was added, removed or given another meaning.
+- `python3 build_database.py` now stops on a code that cannot exist (`P9123`, `BAAAA`: the character after the letter is
+  0 to 3) and on a source file that is not named after a known make, instead of making a manufacturer called `NOTES` out
+  of `notes.txt`. A new make has to be added to `KNOWN_MAKES` in that script.
 
 ## 2026-12-26 - The Same Rows from Every Wrapper
 

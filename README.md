@@ -160,7 +160,7 @@ dtc-database/
 
 ## Contributing
 
-1. Add/modify entries in `data/source-data/*.txt` (`CODE - Description` format)
+1. Add/modify entries in `data/source-data/*.txt` (`CODE - Description` format). For a new make, name the file `<make>_codes.txt` and add the make to `KNOWN_MAKES` in `build_database.py`
 2. Rebuild database with `python3 build_database.py`
 3. Run validation:
    - `python3 test.py`

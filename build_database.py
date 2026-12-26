@@ -28,8 +28,18 @@ SHIPPED_COPIES = [
 
 GENERIC_FILES = ['p_codes', 'b_codes', 'c_codes', 'u_codes']
 
-# A DTC is a system letter and four hexadecimal digits
-CODE_PATTERN = re.compile(r'[PBCU][0-9A-F]{4}')
+# Every make a source file may be for: ford_codes.txt holds FORD. A new make has
+# to be added here first, so a stray or misnamed file cannot become a make.
+# OTHER is the mixed list in other_codes.txt; its codes have no recorded make.
+KNOWN_MAKES = {
+    'ACURA', 'BMW', 'BUICK', 'CADILLAC', 'CHEVY', 'CHRYSLER', 'DODGE', 'FORD', 'GEO', 'GM', 'GMC',
+    'HONDA', 'INFINITI', 'JAGUAR', 'JEEP', 'KIA', 'LEXUS', 'LINCOLN', 'MAZDA', 'MERCEDES', 'MERCURY',
+    'MITSUBISHI', 'NISSAN', 'OLDSMOBILE', 'OTHER', 'PLYMOUTH', 'PONTIAC', 'SATURN', 'SUBARU',
+    'SUZUKI', 'TOYOTA', 'VOLKSWAGEN',
+}
+
+# A DTC is a system letter, a digit from 0 to 3 and three hexadecimal digits
+CODE_PATTERN = re.compile(r'[PBCU][0-3][0-9A-F]{3}')
 
 # A code number at the start of a description, not part of a longer word. The
 # digit after the letter keeps words such as "Paced" from being read as one.
@@ -37,7 +47,7 @@ CODE_AT_START = re.compile(r'[PBCU][0-9][0-9A-F]{3}(?![A-Za-z0-9])', re.IGNORECA
 
 
 class BuildError(Exception):
-    """The source files hold lines the database must not be built from"""
+    """The source files hold something the database must not be built from"""
 
 
 def is_manufacturer_range(code):
@@ -55,7 +65,8 @@ def build_database(db_path=DB_PATH, source_dir=SOURCE_DIR):
     """Build database preserving manufacturer context
 
     Raises BuildError, and leaves any existing database untouched, when a
-    source file holds a line that must be fixed by hand first.
+    source file holds a line that must be fixed by hand first or is not named
+    after a known make.
     """
 
     # Build next to the target and move it into place only when it is complete
@@ -138,6 +149,11 @@ def _fill_database(conn, source_dir):
         else:
             manufacturer = file_name.replace('_codes', '').upper()
             is_generic = False
+            if manufacturer not in KNOWN_MAKES or file_name != f'{manufacturer.lower()}_codes':
+                errors.append(
+                    f"{file_path.name}: not a file of a known make. Name it <make>_codes.txt "
+                    f"and list a new make in KNOWN_MAKES")
+                continue
 
         print(f"Processing {manufacturer}...")
 

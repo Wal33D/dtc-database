@@ -411,12 +411,39 @@ def test_generic_overrides():
 
     print("\nTest 13: Checking the builder refuses a line it cannot read...")
     for bad_line in ['PP2002 - Diesel Particulate Filter', 'P0G00 - Not A Hex Code', 'P0300', 'P0300 - ',
-                     'X0300 - Unknown System Letter', 'P030 - Code Too Short']:
+                     'X0300 - Unknown System Letter', 'P030 - Code Too Short',
+                     'P4123 - Second Digit Above 3', 'P9123 - Second Digit Above 3', 'BAAAA - Second Digit A Letter']:
         error = build_from_lines({'ford_codes.txt': ['P1690 - Some Ford Definition', bad_line]})
         if error is None or 'line 2' not in error:
             print(f"  ✗ FAIL: build_database.py accepted the line {bad_line!r} ({error})")
             return False
+    for line in ['P0ABC - Hex Digits', 'P1FFF - Hex Digits', 'B2A00 - Third Digit', 'U3FFF - Highest Code']:
+        error = build_from_lines({'ford_codes.txt': [line]})
+        if error is not None:
+            print(f"  ✗ FAIL: build_database.py refused {line!r}: {error}")
+            return False
     print("  ✓ PASS: The build fails on a line that is not 'CODE - description'")
+    return True
+
+
+def test_file_names():
+    """A source file belongs to a known make, or the build stops"""
+    print("\n=== Testing Source File Names ===\n")
+    print("Test 19: Checking the builder refuses a file that is not named after a known make...")
+
+    line = 'P1690 - Some Make Definition'
+    for name in ['notes.txt', 'frod_codes.txt', 'ford.txt', 'ford_codes_codes.txt', 'ford_codes_old.txt',
+                 'Ford_codes.txt', '_codes.txt', 'generic_codes.txt']:
+        error = build_from_lines({'honda_codes.txt': [line], name: [line]})
+        if error is None or name not in error or 'known make' not in error:
+            print(f"  ✗ FAIL: build_database.py made a manufacturer out of {name} ({error})")
+            return False
+    for name in ['ford_codes.txt', 'other_codes.txt']:
+        error = build_from_lines({name: [line]})
+        if error is not None:
+            print(f"  ✗ FAIL: build_database.py refused {name}: {error}")
+            return False
+    print("  ✓ PASS: The build fails on a file name that is not <make>_codes.txt of a known make")
     return True
 
 
@@ -699,6 +726,7 @@ if __name__ == '__main__':
         test_spelling,
         test_generic_ranges,
         test_generic_overrides,
+        test_file_names,
         test_duplicates,
         test_single_builder,
         test_quoted_counts,
