@@ -1,5 +1,12 @@
 # Release Notes
 
+## 2026-12-26 - Threads and Opening the Database File
+
+### Fixed
+
+- Python: one `DTCDatabase` can be used from several threads, as the Flask example in `docs/USAGE.md` does. Every lookup
+  outside the thread that opened it used to raise `sqlite3.ProgrammingError`.
+
 ## 2026-12-24 - Data Corrections and One Database Builder
 
 ### Removed

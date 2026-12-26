@@ -47,6 +47,9 @@ The four wrappers give the same answer for the same input. One table of cases,
 
 ### `DTCDatabase(db_path: str | None = None, locale: str = "en", cache_size: int = 100)`
 
+One instance can be shared between threads: calls take turns on a lock. The locale belongs to the instance, so
+`set_locale` changes it for every thread.
+
 ### Methods
 
 - `get_dtc(code: str, manufacturer: str | None = None) -> DTC | None`

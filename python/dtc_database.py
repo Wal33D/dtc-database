@@ -7,8 +7,10 @@ Provides access to the local SQLite dataset in data/dtc_codes.db.
 
 from __future__ import annotations
 
+import functools
 import os
 import sqlite3
+import threading
 from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Dict, List, Optional
@@ -51,8 +53,26 @@ class DTC:
         return types.get(self.type, "Unknown")
 
 
+def _locked(method):
+    """Let one thread at a time into this method of a DTCDatabase."""
+
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+
+    return wrapper
+
+
 class DTCDatabase:
-    """DTC Database interface for Python applications."""
+    """
+    DTC Database interface for Python applications.
+
+    One instance can be shared between threads, as a web server does that
+    answers each request in its own thread: calls take turns on one lock.
+    The locale belongs to the instance, so set_locale changes it for every
+    thread; use one instance per locale to serve several at once.
+    """
 
     def __init__(
         self,
@@ -73,9 +93,15 @@ class DTCDatabase:
         self.cache_size = cache_size
         self.cache: OrderedDict[str, str] = OrderedDict()
 
-        self.conn = sqlite3.connect(db_path)
+        # Held for the whole of every public method, so the connection, the
+        # cache and the locale are only used by one thread at a time. sqlite3
+        # would otherwise refuse every thread but the one that connected.
+        # Reentrant, because batch_lookup calls get_description calls get_dtc.
+        self._lock = threading.RLock()
+        self.conn = sqlite3.connect(db_path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
 
+    @_locked
     def set_locale(self, locale: str) -> None:
         """Set active locale for lookups and clear cache."""
         if locale and locale != self.locale:
@@ -119,6 +145,7 @@ class DTCDatabase:
             locale=row["locale"],
         )
 
+    @_locked
     def get_description(self, code: str, manufacturer: Optional[str] = None) -> Optional[str]:
         """
         Get description for a single DTC code.
@@ -148,6 +175,7 @@ class DTCDatabase:
         self._cache_set(cache_key, dtc.description)
         return dtc.description
 
+    @_locked
     def get_dtc(self, code: str, manufacturer: Optional[str] = None) -> Optional[DTC]:
         """
         Get complete DTC information.
@@ -197,6 +225,7 @@ class DTCDatabase:
         row = cursor.fetchone()
         return self._row_to_dtc(row) if row else None
 
+    @_locked
     def get_definitions(self, code: str) -> List[DTC]:
         """
         Get every definition of a code: the standard (generic) one first if
@@ -226,6 +255,7 @@ class DTCDatabase:
         )
         return [self._row_to_dtc(row) for row in cursor.fetchall()]
 
+    @_locked
     def batch_lookup(self, codes: List[str], manufacturer: Optional[str] = None) -> Dict[str, str]:
         """
         Look up multiple codes at once.
@@ -246,6 +276,7 @@ class DTCDatabase:
                 results[normalized_code] = desc
         return results
 
+    @_locked
     def search(self, keyword: str, limit: int = 50) -> List[DTC]:
         """
         Search codes by keyword in code or description.
@@ -275,6 +306,7 @@ class DTCDatabase:
 
         return [self._row_to_dtc(row) for row in cursor.fetchall()]
 
+    @_locked
     def get_by_type(self, code_type: str, limit: int = 100) -> List[DTC]:
         """
         Get codes by type (P/B/C/U).
@@ -302,6 +334,7 @@ class DTCDatabase:
         )
         return [self._row_to_dtc(row) for row in cursor.fetchall()]
 
+    @_locked
     def get_manufacturer_codes(self, manufacturer: str, limit: int = 200) -> List[DTC]:
         """
         Get manufacturer-specific codes.
@@ -333,6 +366,7 @@ class DTCDatabase:
         )
         return [self._row_to_dtc(row) for row in cursor.fetchall()]
 
+    @_locked
     def get_statistics(self) -> Dict[str, int]:
         """
         Get database statistics.
@@ -393,6 +427,7 @@ class DTCDatabase:
 
         return stats
 
+    @_locked
     def close(self):
         """Close database connection."""
         if self.conn:
