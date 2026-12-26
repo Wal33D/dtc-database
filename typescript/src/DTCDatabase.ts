@@ -221,12 +221,13 @@ export class DTCDatabase {
     const stmt = this.db.prepare(`
       SELECT code, description, type, manufacturer
       FROM dtc_definitions
-      WHERE (code LIKE ? OR description LIKE ?) AND locale = 'en'
+      WHERE (code LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\') AND locale = 'en'
       ORDER BY is_generic DESC, code ASC, manufacturer ASC
       LIMIT ?
     `);
 
-    const searchTerm = `%${cleaned}%`;
+    // % and _ are wildcards in LIKE; the caller means the characters.
+    const searchTerm = `%${cleaned.replace(/[\\%_]/g, '\\$&')}%`;
     const results = stmt.all(searchTerm, searchTerm, limit) as DTCRow[];
 
     return results.map(row => ({

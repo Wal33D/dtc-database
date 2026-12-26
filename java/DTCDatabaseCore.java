@@ -316,12 +316,14 @@ public class DTCDatabaseCore implements AutoCloseable {
         }
 
         List<DTC> results = new ArrayList<>();
-        String searchTerm = "%" + cleaned + "%";
+        // % and _ are wildcards in LIKE; the caller means the characters.
+        String escaped = cleaned.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        String searchTerm = "%" + escaped + "%";
 
         try (PreparedStatement statement = connection.prepareStatement(
             "SELECT code, description, type, manufacturer, is_generic, locale " +
                 "FROM dtc_definitions " +
-                "WHERE (code LIKE ? OR description LIKE ?) AND locale = ? " +
+                "WHERE (code LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\') AND locale = ? " +
                 "ORDER BY is_generic DESC, code ASC, manufacturer ASC " +
                 "LIMIT ?"
         )) {

@@ -409,9 +409,11 @@ public class DTCDatabase extends SQLiteOpenHelper {
 
         SQLiteDatabase db = getReadableDatabase();
         String query = "SELECT * FROM " + TABLE_NAME +
-                      " WHERE (" + COL_DESCRIPTION + " LIKE ? OR " + COL_CODE + " LIKE ?) " +
+                      " WHERE (" + COL_DESCRIPTION + " LIKE ? ESCAPE '\\' OR " + COL_CODE + " LIKE ? ESCAPE '\\') " +
                       " AND " + COL_LOCALE + " = ?" + LIST_ORDER + " LIMIT ?";
-        String searchTerm = "%" + cleaned + "%";
+        // % and _ are wildcards in LIKE; the caller means the characters.
+        String escaped = cleaned.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        String searchTerm = "%" + escaped + "%";
         Cursor cursor = db.rawQuery(query, new String[]{searchTerm, searchTerm, currentLocale, String.valueOf(limit)});
 
         while (cursor.moveToNext()) {

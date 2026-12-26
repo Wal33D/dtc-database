@@ -294,12 +294,14 @@ class DTCDatabase:
             return []
 
         cursor = self.conn.cursor()
-        search_term = f"%{cleaned}%"
+        # % and _ are wildcards in LIKE; the caller means the characters.
+        escaped = cleaned.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        search_term = f"%{escaped}%"
         cursor.execute(
-            """
+            r"""
             SELECT code, description, type, manufacturer, is_generic, locale
             FROM dtc_definitions
-            WHERE (code LIKE ? OR description LIKE ?) AND locale = ?
+            WHERE (code LIKE ? ESCAPE '\' OR description LIKE ? ESCAPE '\') AND locale = ?
             ORDER BY is_generic DESC, code ASC, manufacturer ASC
             LIMIT ?
             """,

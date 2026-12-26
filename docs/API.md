@@ -44,7 +44,8 @@ The four wrappers give the same answer for the same input. One table of cases,
   field of a result is always the stored key.
 - **Search and type lists.** Standard definitions come first, then by code, then by
   manufacturer; the limit cuts the list after that. Case does not matter in the
-  keyword or the type.
+  keyword or the type. `%` and `_` in a keyword are plain characters, not
+  wildcards.
 - **Blank keywords and limits.** Surrounding spaces do not matter in a search
   keyword. A blank keyword gives an empty list, and so does a limit of 0 or less
   in a search, type or manufacturer list.

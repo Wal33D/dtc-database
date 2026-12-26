@@ -11,6 +11,8 @@
 - All four wrappers: a search ignores spaces around the keyword, a blank keyword gives an empty list (TypeScript gave the
   first 50 rows for `""`), and a limit of 0 or less gives an empty list in every list call (a negative one gave every row
   outside Java).
+- All four wrappers: `%` and `_` in a search keyword match only themselves. `"_"` used to match every row, and `"100%"`
+  every row with `100` in it.
 
 ## 2026-12-26 - Threads and Opening the Database File
 
