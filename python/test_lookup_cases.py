@@ -68,14 +68,17 @@ def _check_manufacturer_codes(db, conn, case):
         r[0]
         for r in conn.execute(
             "SELECT code FROM dtc_definitions "
-            "WHERE manufacturer = ? AND locale = 'en' ORDER BY code",
-            (row,),
+            "WHERE manufacturer = ? AND locale = 'en' ORDER BY code LIMIT ?",
+            (row, limit),
         )
     ]
     assert want, f"the case table names make key {row}, which has no rows in the database"
     assert [dtc.code for dtc in got] == want, \
         f"{label} should list the {len(want)} {row} codes, got {len(got)}"
-    assert all(dtc.manufacturer == row for dtc in got), f"{label}: rows of another make came back"
+    generic = row == "GENERIC"
+    assert all(dtc.manufacturer == (None if generic else row) for dtc in got), \
+        f"{label}: rows of another make came back"
+    assert all(dtc.is_generic == generic for dtc in got), f"{label}: is_generic should be {generic}"
 
 
 def _check_batch(db, conn, case):

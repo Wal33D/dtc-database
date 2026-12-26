@@ -402,7 +402,8 @@ public final class AndroidLookupCasesTest {
             boolean sameMake = true;
             for (DTCDatabase.DTC dtc : db.getManufacturerCodes(make, limit)) {
                 got.add(dtc.code);
-                sameMake = sameMake && dtc.manufacturer.equals(row);
+                sameMake = sameMake && dtc.manufacturer.equals(row)
+                    && dtc.isGeneric() == "GENERIC".equals(row);
             }
 
             if (row == null) {
@@ -411,12 +412,15 @@ public final class AndroidLookupCasesTest {
             }
 
             List<String> want = stored(
-                "SELECT code FROM dtc_definitions WHERE manufacturer = ? AND locale = 'en' ORDER BY code", row);
+                "SELECT code FROM dtc_definitions WHERE manufacturer = ? AND locale = 'en' ORDER BY code LIMIT " + limit, row);
 
             check(!want.isEmpty(), label + ": the case table names make key " + row + ", which has no rows");
             check(got.equals(want), label + " should list the " + want.size() + " " + row + " codes, got " + got.size());
-            check(sameMake, label + ": rows of another make came back");
+            check(sameMake, label + ": rows of another make, or with the wrong isGeneric(), came back");
 
+            if (c[2] != null) {
+                continue;
+            }
             // The default limit of 200 returns the first codes in code order.
             List<String> first = new ArrayList<>();
             for (DTCDatabase.DTC dtc : db.getManufacturerCodes(make)) {

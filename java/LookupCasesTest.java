@@ -362,7 +362,8 @@ public final class LookupCasesTest {
             boolean sameMake = true;
             for (DTCDatabaseCore.DTC dtc : db.getManufacturerCodes(make, limit)) {
                 got.add(dtc.code);
-                sameMake = sameMake && Objects.equals(dtc.manufacturer, row);
+                sameMake = sameMake && Objects.equals(dtc.manufacturer, "GENERIC".equals(row) ? null : row)
+                    && dtc.isGeneric == "GENERIC".equals(row);
             }
 
             if (row == null) {
@@ -372,7 +373,7 @@ public final class LookupCasesTest {
 
             List<String> want = new ArrayList<>();
             try (PreparedStatement statement = raw.prepareStatement(
-                "SELECT code FROM dtc_definitions WHERE manufacturer = ? AND locale = 'en' ORDER BY code"
+                "SELECT code FROM dtc_definitions WHERE manufacturer = ? AND locale = 'en' ORDER BY code LIMIT " + limit
             )) {
                 statement.setString(1, row);
                 try (ResultSet resultSet = statement.executeQuery()) {
@@ -384,7 +385,7 @@ public final class LookupCasesTest {
 
             check(!want.isEmpty(), label + ": the case table names make key " + row + ", which has no rows");
             check(got.equals(want), label + " should list the " + want.size() + " " + row + " codes, got " + got.size());
-            check(sameMake, label + ": rows of another make came back");
+            check(sameMake, label + ": rows of another make, or with the wrong isGeneric, came back");
         }
     }
 }

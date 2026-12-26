@@ -132,13 +132,14 @@ describe('shared lookup cases (tests/lookup_cases.json)', () => {
         const want = (
           raw
             .prepare(
-              "SELECT code FROM dtc_definitions WHERE manufacturer = ? AND locale = 'en' ORDER BY code"
+              "SELECT code FROM dtc_definitions WHERE manufacturer = ? AND locale = 'en' ORDER BY code LIMIT ?"
             )
-            .all(c.row) as { code: string }[]
+            .all(c.row, c.limit ?? ALL_ROWS) as { code: string }[]
         ).map(r => r.code);
         expect(want.length).toBeGreaterThan(0);
         expect(got.map(d => d.code)).toEqual(want);
-        expect(got.every(d => d.manufacturer === c.row)).toBe(true);
+        const make = c.row === 'GENERIC' ? null : c.row;
+        expect(got.every(d => d.manufacturer === make && d.isGeneric === (make === null))).toBe(true);
       }
     );
   });

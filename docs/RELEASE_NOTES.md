@@ -17,6 +17,8 @@
   `"P0420\u00a0"` used to find nothing.
 - Python and TypeScript: a null (`None`) code counts as an unknown code, as in Java and Android. One null in a batch used to
   throw and lose the whole batch.
+- TypeScript: `getManufacturerCodes('GENERIC')` gives standard definitions with `isGeneric: true` and `manufacturer: null`,
+  as `getDTC` does. It said `false` and `"GENERIC"`.
 
 ## 2026-12-26 - Threads and Opening the Database File
 

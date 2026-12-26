@@ -235,13 +235,7 @@ export class DTCDatabase {
     const searchTerm = `%${cleaned.replace(/[\\%_]/g, '\\$&')}%`;
     const results = stmt.all(searchTerm, searchTerm, limit) as DTCRow[];
 
-    return results.map(row => ({
-      code: row.code,
-      description: row.description,
-      type: row.type as DTCType,
-      manufacturer: row.manufacturer === 'GENERIC' ? null : row.manufacturer,
-      isGeneric: row.manufacturer === 'GENERIC'
-    }));
+    return results.map(row => this.toDTC(row));
   }
 
   /**
@@ -289,13 +283,7 @@ export class DTCDatabase {
 
     const results = stmt.all(type.toUpperCase(), limit) as DTCRow[];
 
-    return results.map(row => ({
-      code: row.code,
-      description: row.description,
-      type: row.type as DTCType,
-      manufacturer: row.manufacturer === 'GENERIC' ? null : row.manufacturer,
-      isGeneric: row.manufacturer === 'GENERIC'
-    }));
+    return results.map(row => this.toDTC(row));
   }
 
   /**
@@ -320,13 +308,7 @@ export class DTCDatabase {
 
     const results = stmt.all(normalizedManufacturer, limit) as DTCRow[];
 
-    return results.map(row => ({
-      code: row.code,
-      description: row.description,
-      type: row.type as DTCType,
-      manufacturer: row.manufacturer,
-      isGeneric: false
-    }));
+    return results.map(row => this.toDTC(row));
   }
 
   /**
