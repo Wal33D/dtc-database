@@ -50,6 +50,9 @@ public class QuickStart {
 
 ## Common Use Cases
 
+Pass the vehicle's make whenever you know it. A manufacturer-specific code such as `P1690` means something else on each
+make, so a lookup without a make finds nothing for it.
+
 ### 1. OBD-II Diagnostic Application
 
 Building a diagnostic app that interprets fault codes from vehicles.
@@ -59,7 +62,7 @@ class DiagnosticApp:
     def __init__(self):
         self.db = DTCDatabase('data/dtc_codes.db')
 
-    def diagnose_vehicle(self, codes):
+    def diagnose_vehicle(self, codes, make=None):
         """Diagnose vehicle based on fault codes"""
         print("=== Vehicle Diagnostic Report ===\n")
 
@@ -70,11 +73,14 @@ class DiagnosticApp:
             'C': [],  # Chassis
             'U': []   # Network
         }
+        not_found = []
 
         for code in codes:
-            dtc = self.db.get_dtc(code)
+            dtc = self.db.get_dtc(code, make)
             if dtc:
                 categorized[dtc.type].append(dtc)
+            else:
+                not_found.append(code)
 
         # Report by category
         for type_code, type_name in [('P', 'Powertrain'), ('B', 'Body'),
@@ -85,11 +91,14 @@ class DiagnosticApp:
                 for dtc in categorized[type_code]:
                     print(f"• {dtc.code}: {dtc.description}")
 
+        if not_found:
+            print(f"\nNot found for {make or 'an unknown make'}: {', '.join(not_found)}")
+
         return categorized
 
-    def get_related_codes(self, code):
+    def get_related_codes(self, code, make=None):
         """Find related fault codes"""
-        dtc = self.db.get_dtc(code)
+        dtc = self.db.get_dtc(code, make)
         if not dtc:
             return []
 
@@ -115,8 +124,8 @@ class DiagnosticApp:
 app = DiagnosticApp()
 
 # Vehicle fault codes from OBD-II scanner
-fault_codes = ['P0171', 'P0174', 'P0420', 'B0001']
-app.diagnose_vehicle(fault_codes)
+fault_codes = ['P0171', 'P0174', 'P0420', 'P1690', 'B0001']
+app.diagnose_vehicle(fault_codes, make='Ford')
 
 # Find related codes
 related = app.get_related_codes('P0171')
@@ -155,11 +164,11 @@ class ServiceCenter:
         ''')
         self.service_db.commit()
 
-    def log_repair(self, vin, code, cost, technician):
+    def log_repair(self, vin, code, cost, technician, make=None):
         """Log a repair for tracking"""
-        dtc = self.dtc_db.get_dtc(code)
+        dtc = self.dtc_db.get_dtc(code, make)
         if not dtc:
-            raise ValueError(f"Unknown code: {code}")
+            raise ValueError(f"No definition of {code} for make {make}")
 
         cursor = self.service_db.cursor()
         cursor.execute('''
@@ -174,20 +183,19 @@ class ServiceCenter:
         """Get most common issues serviced"""
         cursor = self.service_db.cursor()
         cursor.execute('''
-            SELECT code, COUNT(*) as count, AVG(cost) as avg_cost
+            SELECT code, description, COUNT(*) as count, AVG(cost) as avg_cost
             FROM repairs
-            GROUP BY code
+            GROUP BY code, description
             ORDER BY count DESC
             LIMIT ?
         ''', (limit,))
 
         results = []
         for row in cursor.fetchall():
-            code, count, avg_cost = row
-            dtc = self.dtc_db.get_dtc(code)
+            code, description, count, avg_cost = row
             results.append({
                 'code': code,
-                'description': dtc.description if dtc else 'Unknown',
+                'description': description,
                 'occurrences': count,
                 'average_cost': avg_cost
             })
@@ -207,10 +215,9 @@ class ServiceCenter:
 
         if count == 0:
             # No history, provide default estimate
-            dtc = self.dtc_db.get_dtc(code)
-            if dtc and dtc.type == 'P':
+            if code.startswith('P'):
                 return {'estimated': 250, 'confidence': 'low'}
-            elif dtc and dtc.type == 'B':
+            elif code.startswith('B'):
                 return {'estimated': 150, 'confidence': 'low'}
             else:
                 return {'estimated': 200, 'confidence': 'low'}
@@ -226,7 +233,7 @@ class ServiceCenter:
 center = ServiceCenter()
 
 # Log a repair
-dtc = center.log_repair('1HGCM82633A004352', 'P0420', 450.00, 'John Smith')
+dtc = center.log_repair('1HGCM82633A004352', 'P0420', 450.00, 'John Smith', make='Honda')
 print(f"Logged repair: {dtc.code} - {dtc.description}")
 
 # Get common issues
@@ -273,13 +280,16 @@ class FleetManager:
             'vin': vin,
             'vehicle': self.fleet[vin],
             'codes': [],
+            'not_found': [],
             'priority': 'normal',
             'actions': []
         }
 
         for code in codes:
-            dtc = self.db.get_dtc(code)
-            if dtc:
+            dtc = self.db.get_dtc(code, self.fleet[vin]['make'])
+            if not dtc:
+                report['not_found'].append(code)
+            else:
                 report['codes'].append(dtc)
 
                 # Determine priority
@@ -321,7 +331,7 @@ class FleetManager:
 
             vehicle = self.fleet[vin]
             for code in codes:
-                dtc = self.db.get_dtc(code)
+                dtc = self.db.get_dtc(code, vehicle['make'])
                 if dtc:
                     # Common maintenance triggers
                     if 'catalyst' in dtc.description.lower():
@@ -378,14 +388,14 @@ class MobileMechanic:
         self.db = DTCDatabase('data/dtc_codes.db')
         self.cache = {}  # Cache frequent lookups
 
-    def quick_lookup(self, code):
+    def quick_lookup(self, code, make=None):
         """Fast lookup with caching"""
-        if code in self.cache:
-            return self.cache[code]
+        if (code, make) in self.cache:
+            return self.cache[(code, make)]
 
-        dtc = self.db.get_dtc(code)
+        dtc = self.db.get_dtc(code, make)
         if dtc:
-            self.cache[code] = dtc
+            self.cache[(code, make)] = dtc
         return dtc
 
     def diagnose_symptoms(self, symptoms):
@@ -407,26 +417,13 @@ class MobileMechanic:
 
     def manufacturer_specific(self, make, codes):
         """Get manufacturer-specific interpretations"""
-        mfg_codes = self.db.get_manufacturer_codes(make.upper())
-        specific = []
+        # get_dtc gives the make's own definition, or the generic one if it has none
+        found = [self.db.get_dtc(code, make) for code in codes]
+        return [dtc for dtc in found if dtc]
 
-        for code in codes:
-            # Check if manufacturer has specific definition
-            for mfg_dtc in mfg_codes:
-                if mfg_dtc.code == code:
-                    specific.append(mfg_dtc)
-                    break
-            else:
-                # Use generic if no specific found
-                generic = self.db.get_dtc(code)
-                if generic:
-                    specific.append(generic)
-
-        return specific
-
-    def common_fixes(self, code):
+    def common_fixes(self, code, make=None):
         """Suggest common fixes for a code"""
-        dtc = self.db.get_dtc(code)
+        dtc = self.db.get_dtc(code, make)
         if not dtc:
             return []
 
@@ -491,7 +488,7 @@ class InsuranceProcessor:
             'U': {'min': 100, 'max': 1000, 'avg': 400}
         }
 
-    def validate_claim(self, claim_codes, claimed_amount):
+    def validate_claim(self, claim_codes, claimed_amount, make=None):
         """Validate insurance claim based on codes"""
         if not claim_codes:
             return {'valid': False, 'reason': 'No diagnostic codes provided'}
@@ -500,9 +497,10 @@ class InsuranceProcessor:
         code_details = []
 
         for code in claim_codes:
-            dtc = self.db.get_dtc(code)
+            dtc = self.db.get_dtc(code, make)
             if not dtc:
-                return {'valid': False, 'reason': f'Invalid code: {code}'}
+                # Not proof of a wrong code: the make may be missing here or in the database
+                return {'valid': False, 'reason': f'No definition of {code} for make {make}: review by hand'}
 
             cost_range = self.repair_costs[dtc.type]
             code_details.append({
@@ -525,13 +523,13 @@ class InsuranceProcessor:
             'recommendation': 'Approve' if valid else 'Review required'
         }
 
-    def risk_assessment(self, codes):
+    def risk_assessment(self, codes, make=None):
         """Assess vehicle risk based on codes"""
         risk_score = 0
         risk_factors = []
 
         for code in codes:
-            dtc = self.db.get_dtc(code)
+            dtc = self.db.get_dtc(code, make)
             if not dtc:
                 continue
 
@@ -566,8 +564,8 @@ class InsuranceProcessor:
 processor = InsuranceProcessor()
 
 # Validate claim
-codes = ['P0420', 'P0171', 'P0300']
-claim = processor.validate_claim(codes, 1200)
+codes = ['P0420', 'P0171', 'P1690']
+claim = processor.validate_claim(codes, 1200, make='Ford')
 print("Insurance Claim Validation:")
 print(f"  Valid: {claim['valid']}")
 print(f"  Estimated: ${claim['estimated_total']}")
@@ -589,23 +587,20 @@ print(f"  Recommendation: {risk['recommendation']}")
 ### Custom Search Filters
 
 ```python
+ALL_ROWS = 100000  # more than the database holds, so nothing is cut off before it is filtered
+
 def advanced_search(db, **filters):
     """Advanced search with multiple filters"""
-    results = []
+    types = [filters['type']] if 'type' in filters else ['P', 'B', 'C', 'U']
 
-    # Start with type filter
-    if 'type' in filters:
-        codes = db.get_by_type(filters['type'], limit=1000)
-    else:
-        # Get all codes
-        codes = []
-        for t in ['P', 'B', 'C', 'U']:
-            codes.extend(db.get_by_type(t, limit=1000))
-
-    # Apply manufacturer filter
+    # Start with one manufacturer's codes, or with all codes of the wanted types
     if 'manufacturer' in filters:
-        mfg_codes = db.get_manufacturer_codes(filters['manufacturer'])
-        codes = [c for c in codes if any(m.code == c.code for m in mfg_codes)]
+        codes = [c for c in db.get_manufacturer_codes(filters['manufacturer'], limit=ALL_ROWS)
+                 if c.type in types]
+    else:
+        codes = []
+        for t in types:
+            codes.extend(db.get_by_type(t, limit=ALL_ROWS))
 
     # Apply keyword filter
     if 'keywords' in filters:
@@ -681,10 +676,11 @@ with DTCDatabase() as db:
 ### 2. Error Handling
 
 ```python
-def safe_lookup(code):
+def safe_lookup(code, make=None):
     try:
-        db = DTCDatabase()
-        dtc = db.get_dtc(code)
+        # "with" closes the database, and only if it could be opened
+        with DTCDatabase() as db:
+            dtc = db.get_dtc(code, make)
 
         if dtc is None:
             print(f"Code {code} not found")
@@ -695,9 +691,6 @@ def safe_lookup(code):
     except Exception as e:
         print(f"Error looking up {code}: {e}")
         return None
-
-    finally:
-        db.close()
 ```
 
 ### 3. Performance Optimization
@@ -712,15 +705,15 @@ class CachedDTCDatabase:
         self.cache_hits = 0
         self.cache_misses = 0
 
-    def get_dtc(self, code):
-        if code in self.cache:
+    def get_dtc(self, code, make=None):
+        if (code, make) in self.cache:
             self.cache_hits += 1
-            return self.cache[code]
+            return self.cache[(code, make)]
 
         self.cache_misses += 1
-        dtc = self.db.get_dtc(code)
+        dtc = self.db.get_dtc(code, make)
         if dtc:
-            self.cache[code] = dtc
+            self.cache[(code, make)] = dtc
         return dtc
 
     def get_stats(self):
@@ -740,7 +733,7 @@ class CachedDTCDatabase:
 ```python
 import obd  # python-OBD library
 
-def diagnose_with_obd():
+def diagnose_with_obd(make=None):
     """Read codes from vehicle and diagnose"""
     # Connect to vehicle
     connection = obd.OBD()
@@ -753,9 +746,12 @@ def diagnose_with_obd():
     db = DTCDatabase()
 
     # Process codes
-    for code in response.value:
-        dtc = db.get_dtc(code)
-        if dtc:
+    # python-OBD gives (code, description) pairs
+    for code, _ in response.value:
+        dtc = db.get_dtc(code, make)
+        if not dtc:
+            print(f"{code}: not found")
+        else:
             print(f"{dtc.code}: {dtc.description}")
             print(f"  Type: {dtc.type_name}")
             print(f"  Manufacturer: {dtc.manufacturer}")
@@ -769,7 +765,7 @@ def diagnose_with_obd():
 Flask answers each request in its own thread. One `DTCDatabase` for the whole app is fine: its calls take turns on a lock.
 
 ```python
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from python.dtc_database import DTCDatabase
 
 app = Flask(__name__)
@@ -777,7 +773,8 @@ db = DTCDatabase()
 
 @app.route('/api/dtc/<code>')
 def get_code(code):
-    dtc = db.get_dtc(code)
+    # /api/dtc/P1690?make=Ford
+    dtc = db.get_dtc(code, request.args.get('make'))
     if dtc:
         return jsonify({
             'code': dtc.code,

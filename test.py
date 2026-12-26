@@ -11,6 +11,7 @@ import threading
 sys.path.insert(0, os.path.dirname(__file__))
 
 from python.dtc_database import DTCDatabase
+from python.test_documented_examples import run_documented_examples
 from python.test_lookup_cases import run_lookup_cases
 
 
@@ -168,3 +169,5 @@ if __name__ == "__main__":
     test_threads()
     # The cases shared with the Java and TypeScript wrappers (tests/lookup_cases.json).
     print(f"✓ {run_lookup_cases()} shared lookup cases passed")
+    # The Python examples of docs/USAGE.md and INTEGRATION.md.
+    print(f"✓ {run_documented_examples()} checks of the documented examples passed")

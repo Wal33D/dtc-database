@@ -16,6 +16,9 @@
 - The manufacturer `OTHER` is explained in `docs/API.md` and both READMEs. It is a mixed list of codes whose make is not
   recorded, not a make, so the documents now say 31 manufacturers and a mixed list where they said 32 manufacturers. The
   rows are unchanged.
+- The examples in `INTEGRATION.md` and `docs/USAGE.md` pass the vehicle's make to the lookup and say when a code is not
+  found. They used to drop or reject manufacturer-specific codes such as `P1690`. The search example no longer cuts the
+  list off before filtering it, and the python-OBD example reads the pairs that library returns.
 
 ## 2026-12-26 - The Same Rows from Every Wrapper
 
