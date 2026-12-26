@@ -84,6 +84,8 @@ public final class AndroidLookupCasesTest {
             test.manufacturerCodesCases();
             test.batchCases();
             test.definitionsCases();
+            test.searchCases();
+            test.byTypeCases();
             test.cacheClearedDuringLookup();
             test.turkishDefaultLocale();
             test.codeTypeHelpers();
@@ -328,6 +330,59 @@ public final class AndroidLookupCasesTest {
             }
         } finally {
             cache.set(db, before);
+        }
+    }
+
+    /**
+     * The rows a list call gave must be the stored rows that match, in list
+     * order, cut at the limit. Without a where clause there must be none.
+     */
+    private void checkList(String label, List<DTCDatabase.DTC> list, String where, int limit, String... params)
+            throws SQLException {
+        List<String> got = new ArrayList<>();
+        boolean flagsMatch = true;
+        for (DTCDatabase.DTC dtc : list) {
+            got.add(dtc.code + " | " + dtc.manufacturer + " | " + dtc.type + " | " + dtc.description);
+            flagsMatch = flagsMatch && dtc.isGeneric() == "GENERIC".equals(dtc.manufacturer);
+        }
+        if (where == null) {
+            check(got.isEmpty(), label + " should be empty, got " + got.size() + " rows");
+            return;
+        }
+
+        List<String> want = stored(
+            "SELECT code || ' | ' || manufacturer || ' | ' || type || ' | ' || description FROM dtc_definitions " +
+                "WHERE " + where + " AND locale = 'en' " +
+                "ORDER BY (manufacturer = 'GENERIC') DESC, code, manufacturer LIMIT " + limit,
+            params);
+        check(!want.isEmpty(), label + ": the case table expects rows, the database has none");
+        check(got.equals(want), label + " should be " + want.size() + " rows from "
+            + (want.isEmpty() ? null : want.get(0)) + ", got " + got.size() + " from "
+            + (got.isEmpty() ? null : got.get(0)));
+        check(flagsMatch, label + ": isGeneric does not match the manufacturer");
+    }
+
+    private void searchCases() throws SQLException {
+        for (String[] c : section("search", "name", "keyword", "limit", "find")) {
+            String keyword = c[1];
+            String find = c[3];
+            String label = c[0] + ": searchByKeyword(" + quote(keyword) + ", limit " + c[2] + ")";
+            List<DTCDatabase.DTC> got = c[2] == null
+                ? db.searchByKeyword(keyword) : db.searchByKeyword(keyword, Integer.parseInt(c[2]));
+            String where = find == null ? null
+                : "(instr(lower(code), lower(?)) > 0 OR instr(lower(description), lower(?)) > 0)";
+            checkList(label, got, where, c[2] == null ? 50 : Integer.parseInt(c[2]), find, find);
+        }
+    }
+
+    private void byTypeCases() throws SQLException {
+        for (String[] c : section("by_type", "name", "type", "limit", "row")) {
+            char type = c[1].charAt(0);
+            String label = c[0] + ": getCodesByType('" + type + "', limit " + c[2] + ")";
+            List<DTCDatabase.DTC> got = c[2] == null
+                ? db.getCodesByType(type) : db.getCodesByType(type, Integer.parseInt(c[2]));
+            checkList(label, got, c[3] == null ? null : "type = ?",
+                c[2] == null ? 100 : Integer.parseInt(c[2]), c[3]);
         }
     }
 

@@ -42,6 +42,9 @@ The four wrappers give the same answer for the same input. One table of cases,
   stores: `CHEVROLET` (stored as `CHEVY`), `MERCEDES-BENZ` or `MERCEDES BENZ`
   (stored as `MERCEDES`) and `VW` (stored as `VOLKSWAGEN`). The `manufacturer`
   field of a result is always the stored key.
+- **Search and type lists.** Standard definitions come first, then by code, then by
+  manufacturer; the limit cuts the list after that. Case does not matter in the
+  keyword or the type.
 
 ## Python API (`python/dtc_database.py`)
 

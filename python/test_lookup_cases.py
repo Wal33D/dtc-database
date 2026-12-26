@@ -110,6 +110,44 @@ def _check_definitions(db, conn, case):
         assert make in makes, f"{label} should include {make}, got {makes!r}"
 
 
+def _check_list(conn, label, got, where, params, limit):
+    """got must be the stored rows that match, in list order, cut at limit; where None: no rows."""
+    if where is None:
+        assert got == [], f"{label} should be empty, got {len(got)} rows"
+        return
+    want = [
+        tuple(r)
+        for r in conn.execute(
+            "SELECT code, manufacturer, description, type FROM dtc_definitions "
+            f"WHERE {where} AND locale = 'en' "
+            "ORDER BY (manufacturer = 'GENERIC') DESC, code, manufacturer LIMIT ?",
+            (*params, limit),
+        )
+    ]
+    assert want, f"{label}: the case table expects rows, the database has none"
+    rows = [(dtc.code, dtc.manufacturer or "GENERIC", dtc.description, dtc.type) for dtc in got]
+    assert rows == want, \
+        f"{label} should be {len(want)} rows from {want[0]}, got {len(rows)} from {rows[:1]}"
+    assert all(dtc.is_generic == (dtc.manufacturer is None) for dtc in got), \
+        f"{label}: is_generic does not match the manufacturer"
+
+
+def _check_search(db, conn, case):
+    keyword, find, limit = case["keyword"], case["find"], case.get("limit")
+    label = f"{case['name']}: search({keyword!r}, limit={limit})"
+    got = db.search(keyword) if limit is None else db.search(keyword, limit)
+    where = None if find is None else \
+        "(instr(lower(code), lower(?)) > 0 OR instr(lower(description), lower(?)) > 0)"
+    _check_list(conn, label, got, where, (find, find), 50 if limit is None else limit)
+
+
+def _check_by_type(db, conn, case):
+    code_type, row, limit = case["type"], case["row"], case.get("limit")
+    label = f"{case['name']}: get_by_type({code_type!r}, limit={limit})"
+    got = db.get_by_type(code_type) if limit is None else db.get_by_type(code_type, limit)
+    _check_list(conn, label, got, None if row is None else "type = ?", (row,), 100 if limit is None else limit)
+
+
 def run_lookup_cases(db_path=DB_PATH, cases_path=CASES_PATH):
     """Check every case; raises AssertionError on the first that fails."""
     with open(cases_path, encoding="utf-8") as handle:
@@ -128,11 +166,15 @@ def run_lookup_cases(db_path=DB_PATH, cases_path=CASES_PATH):
             _check_batch(db, conn, case)
         for case in cases["definitions"]:
             _check_definitions(db, conn, case)
+        for case in cases["search"]:
+            _check_search(db, conn, case)
+        for case in cases["by_type"]:
+            _check_by_type(db, conn, case)
     finally:
         db.close()
         conn.close()
 
-    return sum(len(cases[name]) for name in ("lookup", "manufacturer_codes", "batch", "definitions"))
+    return sum(len(section) for name, section in cases.items() if name != "about")
 
 
 if __name__ == "__main__":

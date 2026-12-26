@@ -298,7 +298,7 @@ class DTCDatabase:
             SELECT code, description, type, manufacturer, is_generic, locale
             FROM dtc_definitions
             WHERE (code LIKE ? OR description LIKE ?) AND locale = ?
-            ORDER BY is_generic DESC, code ASC
+            ORDER BY is_generic DESC, code ASC, manufacturer ASC
             LIMIT ?
             """,
             (search_term, search_term, self.locale, limit),
@@ -327,7 +327,7 @@ class DTCDatabase:
             SELECT code, description, type, manufacturer, is_generic, locale
             FROM dtc_definitions
             WHERE type = ? AND locale = ?
-            ORDER BY is_generic DESC, code ASC
+            ORDER BY is_generic DESC, code ASC, manufacturer ASC
             LIMIT ?
             """,
             (code_type.upper(), self.locale, limit),

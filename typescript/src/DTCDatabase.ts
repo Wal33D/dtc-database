@@ -218,7 +218,7 @@ export class DTCDatabase {
       SELECT code, description, type, manufacturer
       FROM dtc_definitions
       WHERE (code LIKE ? OR description LIKE ?) AND locale = 'en'
-      ORDER BY is_generic DESC, code ASC
+      ORDER BY is_generic DESC, code ASC, manufacturer ASC
       LIMIT ?
     `);
 
@@ -268,7 +268,7 @@ export class DTCDatabase {
       SELECT code, description, type, manufacturer
       FROM dtc_definitions
       WHERE type = ? AND locale = 'en'
-      ORDER BY is_generic DESC, code ASC
+      ORDER BY is_generic DESC, code ASC, manufacturer ASC
       LIMIT ?
     `);
 

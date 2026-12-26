@@ -65,6 +65,10 @@ public class DTCDatabase extends SQLiteOpenHelper {
     private static final String COL_MANUFACTURER = "manufacturer";
     private static final String COL_LOCALE = "locale";
     private static final String COL_IS_GENERIC = "is_generic";
+
+    /** Order of search and type lists, the same in the four wrappers: LIMIT must not cut off the generic rows. */
+    private static final String LIST_ORDER =
+            " ORDER BY " + COL_IS_GENERIC + " DESC, " + COL_CODE + " ASC, " + COL_MANUFACTURER + " ASC";
     private static final String GENERIC = "GENERIC";
 
     /**
@@ -392,7 +396,7 @@ public class DTCDatabase extends SQLiteOpenHelper {
      *
      * @param keyword Search term (case-insensitive)
      * @param limit Maximum number of results
-     * @return List of matching DTCs
+     * @return List of matching DTCs, generic ones first, then in code order
      */
     public List<DTC> searchByKeyword(String keyword, int limit) {
         List<DTC> results = new ArrayList<>();
@@ -404,17 +408,12 @@ public class DTCDatabase extends SQLiteOpenHelper {
         SQLiteDatabase db = getReadableDatabase();
         String query = "SELECT * FROM " + TABLE_NAME +
                       " WHERE (" + COL_DESCRIPTION + " LIKE ? OR " + COL_CODE + " LIKE ?) " +
-                      " AND " + COL_LOCALE + " = ? LIMIT ?";
+                      " AND " + COL_LOCALE + " = ?" + LIST_ORDER + " LIMIT ?";
         String searchTerm = "%" + keyword + "%";
         Cursor cursor = db.rawQuery(query, new String[]{searchTerm, searchTerm, currentLocale, String.valueOf(limit)});
 
         while (cursor.moveToNext()) {
-            results.add(new DTC(
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_CODE)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_DESCRIPTION)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_TYPE)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_MANUFACTURER))
-            ));
+            results.add(readDTC(cursor));
         }
         cursor.close();
 
@@ -435,25 +434,21 @@ public class DTCDatabase extends SQLiteOpenHelper {
      * Get codes by type with custom limit
      * Returns codes in current locale only
      *
-     * @param type Code type character ('P', 'B', 'C', or 'U')
+     * @param type Code type character ('P', 'B', 'C', or 'U'; case does not matter)
      * @param limit Maximum number of results
-     * @return List of codes
+     * @return List of codes, generic ones first, then in code order
      */
     public List<DTC> getCodesByType(char type, int limit) {
         List<DTC> results = new ArrayList<>();
+        String normalizedType = String.valueOf(Character.toUpperCase(type));
 
         SQLiteDatabase db = getReadableDatabase();
         String query = "SELECT * FROM " + TABLE_NAME +
-                      " WHERE " + COL_TYPE + " = ? AND " + COL_LOCALE + " = ? LIMIT ?";
-        Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(type), currentLocale, String.valueOf(limit)});
+                      " WHERE " + COL_TYPE + " = ? AND " + COL_LOCALE + " = ?" + LIST_ORDER + " LIMIT ?";
+        Cursor cursor = db.rawQuery(query, new String[]{normalizedType, currentLocale, String.valueOf(limit)});
 
         while (cursor.moveToNext()) {
-            results.add(new DTC(
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_CODE)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_DESCRIPTION)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_TYPE)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_MANUFACTURER))
-            ));
+            results.add(readDTC(cursor));
         }
         cursor.close();
 
@@ -493,12 +488,7 @@ public class DTCDatabase extends SQLiteOpenHelper {
         Cursor cursor = db.rawQuery(query, new String[]{normalizedManufacturer, currentLocale, String.valueOf(limit)});
 
         while (cursor.moveToNext()) {
-            results.add(new DTC(
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_CODE)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_DESCRIPTION)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_TYPE)),
-                cursor.getString(cursor.getColumnIndexOrThrow(COL_MANUFACTURER))
-            ));
+            results.add(readDTC(cursor));
         }
         cursor.close();
 

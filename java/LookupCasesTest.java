@@ -56,6 +56,8 @@ public final class LookupCasesTest {
             test.manufacturerCodesCases();
             test.batchCases();
             test.definitionsCases();
+            test.searchCases();
+            test.byTypeCases();
             test.cacheClearedDuringLookup();
 
             if (!test.failures.isEmpty()) {
@@ -116,6 +118,22 @@ public final class LookupCasesTest {
             }
         }
         return entries;
+    }
+
+    /** One column of the rows a query on the database returns. */
+    private List<String> stored(String sql, String... params) throws SQLException {
+        List<String> values = new ArrayList<>();
+        try (PreparedStatement statement = raw.prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                statement.setString(i + 1, params[i]);
+            }
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    values.add(resultSet.getString(1));
+                }
+            }
+        }
+        return values;
     }
 
     private String storedDescription(String code, String row) throws SQLException {
@@ -272,6 +290,59 @@ public final class LookupCasesTest {
             }
         } finally {
             cache.set(db, before);
+        }
+    }
+
+    /**
+     * The rows a list call gave must be the stored rows that match, in list
+     * order, cut at the limit. Without a where clause there must be none.
+     */
+    private void checkList(String label, List<DTCDatabaseCore.DTC> list, String where, int limit, String... params)
+            throws SQLException {
+        List<String> got = new ArrayList<>();
+        boolean flagsMatch = true;
+        for (DTCDatabaseCore.DTC dtc : list) {
+            got.add(dtc.code + " | " + (dtc.manufacturer == null ? "GENERIC" : dtc.manufacturer) + " | " + dtc.type + " | " + dtc.description);
+            flagsMatch = flagsMatch && dtc.isGeneric == (dtc.manufacturer == null);
+        }
+        if (where == null) {
+            check(got.isEmpty(), label + " should be empty, got " + got.size() + " rows");
+            return;
+        }
+
+        List<String> want = stored(
+            "SELECT code || ' | ' || manufacturer || ' | ' || type || ' | ' || description FROM dtc_definitions " +
+                "WHERE " + where + " AND locale = 'en' " +
+                "ORDER BY (manufacturer = 'GENERIC') DESC, code, manufacturer LIMIT " + limit,
+            params);
+        check(!want.isEmpty(), label + ": the case table expects rows, the database has none");
+        check(got.equals(want), label + " should be " + want.size() + " rows from "
+            + (want.isEmpty() ? null : want.get(0)) + ", got " + got.size() + " from "
+            + (got.isEmpty() ? null : got.get(0)));
+        check(flagsMatch, label + ": isGeneric does not match the manufacturer");
+    }
+
+    private void searchCases() throws SQLException {
+        for (String[] c : section("search", "name", "keyword", "limit", "find")) {
+            String keyword = c[1];
+            String find = c[3];
+            String label = c[0] + ": search(" + quote(keyword) + ", limit " + c[2] + ")";
+            List<DTCDatabaseCore.DTC> got = c[2] == null
+                ? db.search(keyword) : db.search(keyword, Integer.parseInt(c[2]));
+            String where = find == null ? null
+                : "(instr(lower(code), lower(?)) > 0 OR instr(lower(description), lower(?)) > 0)";
+            checkList(label, got, where, c[2] == null ? 50 : Integer.parseInt(c[2]), find, find);
+        }
+    }
+
+    private void byTypeCases() throws SQLException {
+        for (String[] c : section("by_type", "name", "type", "limit", "row")) {
+            char type = c[1].charAt(0);
+            String label = c[0] + ": getByType('" + type + "', limit " + c[2] + ")";
+            List<DTCDatabaseCore.DTC> got = c[2] == null
+                ? db.getByType(type) : db.getByType(type, Integer.parseInt(c[2]));
+            checkList(label, got, c[3] == null ? null : "type = ?",
+                c[2] == null ? 100 : Integer.parseInt(c[2]), c[3]);
         }
     }
 

@@ -20,7 +20,16 @@
     "definitions: get_definitions / getDefinitions must return every row the",
     "database holds for the code, the GENERIC one first and then the makes in",
     "order. 'includes' lists manufacturer keys that must be among them; an",
-    "empty list means no rows at all."
+    "empty list means no rows at all.",
+    "",
+    "search: search / searchByKeyword with 'keyword' must return the rows whose",
+    "code or description holds the text 'find' (null: an empty list), standard",
+    "definitions first, then by code, then by make, cut at 'limit'. Without a",
+    "'limit' the call is made without one, and the default is 50.",
+    "",
+    "by_type: get_by_type / getByType / getCodesByType with 'type' must return",
+    "the rows stored under the type 'row' (null: an empty list), in the same",
+    "order, cut at 'limit'. The default is 100."
   ],
   "lookup": [
     {"name": "make key as stored", "code": "P1690", "make": "CHEVY", "row": "CHEVY"},
@@ -98,5 +107,22 @@
     {"name": "a standard code", "code": "p0300", "includes": ["GENERIC"]},
     {"name": "unknown code", "code": "X9999", "includes": []},
     {"name": "empty code", "code": "", "includes": []}
+  ],
+  "search": [
+    {"name": "default limit: standard definitions come first", "keyword": "oxygen", "find": "oxygen"},
+    {"name": "every match, several makes for one code", "keyword": "oxygen", "limit": 100000, "find": "oxygen"},
+    {"name": "case does not matter", "keyword": "OxyGen SENSOR", "limit": 20, "find": "oxygen sensor"},
+    {"name": "part of a code", "keyword": "p04", "limit": 100, "find": "P04"},
+    {"name": "a code only makes define", "keyword": "P1690", "find": "P1690"},
+    {"name": "limit of one", "keyword": "sensor", "limit": 1, "find": "sensor"},
+    {"name": "no match", "keyword": "xyzabc123notfound", "find": null}
+  ],
+  "by_type": [
+    {"name": "default limit: standard definitions come first", "type": "P", "row": "P"},
+    {"name": "lower case", "type": "p", "row": "P"},
+    {"name": "every row, several makes for one code", "type": "U", "limit": 100000, "row": "U"},
+    {"name": "body codes, lower case, with a limit", "type": "b", "limit": 7, "row": "B"},
+    {"name": "chassis codes", "type": "C", "limit": 5000, "row": "C"},
+    {"name": "unknown type", "type": "X", "row": null}
   ]
 }

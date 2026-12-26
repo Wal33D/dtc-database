@@ -324,7 +324,7 @@ public class DTCDatabaseCore implements AutoCloseable {
             "SELECT code, description, type, manufacturer, is_generic, locale " +
                 "FROM dtc_definitions " +
                 "WHERE (code LIKE ? OR description LIKE ?) AND locale = ? " +
-                "ORDER BY is_generic DESC, code ASC " +
+                "ORDER BY is_generic DESC, code ASC, manufacturer ASC " +
                 "LIMIT ?"
         )) {
             statement.setString(1, searchTerm);
@@ -360,7 +360,7 @@ public class DTCDatabaseCore implements AutoCloseable {
             "SELECT code, description, type, manufacturer, is_generic, locale " +
                 "FROM dtc_definitions " +
                 "WHERE type = ? AND locale = ? " +
-                "ORDER BY is_generic DESC, code ASC " +
+                "ORDER BY is_generic DESC, code ASC, manufacturer ASC " +
                 "LIMIT ?"
         )) {
             statement.setString(1, normalizedType);

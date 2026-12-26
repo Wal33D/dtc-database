@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import * as fs from 'fs';
 import * as path from 'path';
 import { DTCDatabase } from '../src/DTCDatabase';
+import { DTC, DTCType } from '../src/types';
 
 /**
  * Runs the shared lookup cases in tests/lookup_cases.json against the
@@ -34,11 +35,27 @@ interface DefinitionsCase {
   includes: string[];
 }
 
+interface SearchCase {
+  name: string;
+  keyword: string;
+  limit?: number;
+  find: string | null;
+}
+
+interface ByTypeCase {
+  name: string;
+  type: string;
+  limit?: number;
+  row: string | null;
+}
+
 interface CaseTable {
   lookup: LookupCase[];
   manufacturer_codes: ManufacturerCodesCase[];
   batch: BatchCase[];
   definitions: DefinitionsCase[];
+  search: SearchCase[];
+  by_type: ByTypeCase[];
 }
 
 const dbPath = path.join(__dirname, '../../data/dtc_codes.db');
@@ -162,6 +179,50 @@ describe('shared lookup cases (tests/lookup_cases.json)', () => {
       for (const make of c.includes) {
         expect(makes).toContain(make);
       }
+    });
+  });
+
+  /**
+   * The rows a list call gave must be the stored rows that match, in list
+   * order, cut at the limit. Without a where clause there must be none.
+   */
+  const checkList = (got: DTC[], where: string | null, params: (string | null)[], limit: number): void => {
+    if (where === null) {
+      expect(got).toEqual([]);
+      return;
+    }
+    const want = (
+      raw
+        .prepare(
+          `SELECT code, description, type, manufacturer FROM dtc_definitions WHERE ${where} AND locale = 'en' ` +
+            "ORDER BY (manufacturer = 'GENERIC') DESC, code, manufacturer LIMIT ?"
+        )
+        .all(...params, limit) as { code: string; description: string; type: string; manufacturer: string }[]
+    ).map(r => ({
+      ...r,
+      manufacturer: r.manufacturer === 'GENERIC' ? null : r.manufacturer,
+      isGeneric: r.manufacturer === 'GENERIC'
+    }));
+    expect(want.length).toBeGreaterThan(0);
+    expect(got).toEqual(want);
+  };
+
+  describe('search', () => {
+    it.each(cases.search.map(c => [c.name, c] as [string, SearchCase]))('%s', (_name, c) => {
+      const got = c.limit === undefined ? db.search(c.keyword) : db.search(c.keyword, c.limit);
+      const where =
+        c.find === null
+          ? null
+          : '(instr(lower(code), lower(?)) > 0 OR instr(lower(description), lower(?)) > 0)';
+      checkList(got, where, [c.find, c.find], c.limit ?? 50);
+    });
+  });
+
+  describe('by_type', () => {
+    it.each(cases.by_type.map(c => [c.name, c] as [string, ByTypeCase]))('%s', (_name, c) => {
+      const type = c.type as DTCType;
+      const got = c.limit === undefined ? db.getByType(type) : db.getByType(type, c.limit);
+      checkList(got, c.row === null ? null : 'type = ?', [c.row], c.limit ?? 100);
     });
   });
 });

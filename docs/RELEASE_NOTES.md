@@ -1,5 +1,14 @@
 # Release Notes
 
+## 2026-12-26 - The Same Rows from Every Wrapper
+
+### Fixed
+
+- Android: `searchByKeyword` and `getCodesByType` list standard definitions first and then by code, as the other wrappers
+  do. The limit used to cut an unsorted list, so `getCodesByType('P')` gave 100 manufacturer rows and no standard one.
+  The type may be given in lower case.
+- All four wrappers: rows with the same code are listed in manufacturer order.
+
 ## 2026-12-26 - Threads and Opening the Database File
 
 ### Fixed
