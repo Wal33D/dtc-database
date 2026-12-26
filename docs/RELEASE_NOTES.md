@@ -6,6 +6,9 @@
 
 - Python: one `DTCDatabase` can be used from several threads, as the Flask example in `docs/USAGE.md` does. Every lookup
   outside the thread that opened it used to raise `sqlite3.ProgrammingError`.
+- TypeScript: `readOnly: false` no longer switches the database file to WAL mode. The switch was stored in the file, which
+  then could not be read from a folder without write permission. If you opened your copy that way, replace it with the
+  shipped `dtc_codes.db`.
 
 ## 2026-12-24 - Data Corrections and One Database Builder
 
