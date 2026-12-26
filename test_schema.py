@@ -303,18 +303,23 @@ def test_descriptions():
 
 
 def spelling_problems(rows):
-    """The (code, manufacturer, description) rows with a listed misspelling or a curly quote"""
-    wrong = re.compile(r'\b(' + '|'.join(MISSPELLED_WORDS) + r')\b|[\u2018\u2019\u201c\u201d]', re.IGNORECASE)
+    """The (code, manufacturer, description) rows with a listed misspelling or a character outside ASCII
+
+    Curly quotes and long dashes look like the plain ones, and a keyword typed
+    on a keyboard does not find them.
+    """
+    wrong = re.compile(r'\b(' + '|'.join(MISSPELLED_WORDS) + r')\b|[^\x00-\x7f]', re.IGNORECASE)
     return [row for row in rows if wrong.search(row[2])]
 
 
 def test_spelling():
     """A keyword search finds every row about its keyword"""
     print("\n=== Testing Spelling ===\n")
-    print("Test 18: Checking no description holds a known misspelling or a curly quote...")
+    print("Test 18: Checking no description holds a known misspelling or a character outside ASCII...")
 
     # The check itself: whole words only, in any case
     for text, wrong in (('Engine COOLILNG System', True), ('Sensor \u201cA\u201d Circuit', True),
+                        ('Not Detected \u2013 Mechanical', True), ('Not Detected - Mechanical', False),
                         ('Tachometer Circuit High Voltage', False), ('Coverage "A" Range', False)):
         if bool(spelling_problems([('P0001', 'GENERIC', text)])) != wrong:
             print(f"  ✗ FAIL: the check reads {text!r} wrongly")
@@ -326,11 +331,11 @@ def test_spelling():
     conn.close()
     problems = spelling_problems(rows)
     if problems:
-        print(f"  ✗ FAIL: {len(problems)} descriptions are misspelled or use curly quotes")
+        print(f"  ✗ FAIL: {len(problems)} descriptions are misspelled or hold a character outside ASCII")
         for code, manufacturer, description in problems[:5]:
             print(f"    {manufacturer} {code}: '{description}'")
         return False
-    print(f"  ✓ PASS: none of {len(MISSPELLED_WORDS)} known misspellings and no curly quote in {len(rows):,} rows")
+    print(f"  ✓ PASS: none of {len(MISSPELLED_WORDS)} known misspellings and only ASCII in {len(rows):,} rows")
     return True
 
 

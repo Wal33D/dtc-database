@@ -6,6 +6,8 @@
 
 - `python3 build_database.py` stops when the source file of a known make or a generic list is missing or empty, and leaves
   the databases as they were. It used to build without those rows and replace both shipped files.
+- Nine generic descriptions (`C0559`, `P23A9`, `P25FC`, `P2CB7`, `P2CB8`, `P2D1D` to `P2D20`) use a plain hyphen where they
+  had a long dash, so `Detected - Mechanical` finds `P2CB7` too. Every description is now plain ASCII.
 
 ## 2026-12-26 - Spelling, Build Checks and Documents
 

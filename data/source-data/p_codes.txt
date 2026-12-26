@@ -4639,7 +4639,7 @@ P23A5 - Exhaust Heat Exchanger Exhaust Bypass Valve B Control Performance
 P23A6 - Exhaust Heat Exchanger Exhaust Bypass Valve B Stuck Open
 P23A7 - Exhaust Heat Exchanger Exhaust Bypass Valve B Stuck Closed
 P23A8 - Exhaust Heat Exchanger Exhaust Bypass Valve B Position Sensor Stop Performance
-P23A9 - Communication Fault – Forced Engine Shutdown
+P23A9 - Communication Fault - Forced Engine Shutdown
 P23AA - Turbocharger/Supercharger Bypass Valve A Stuck
 P23AB - NOx Sensor Processor Performance Bank 1 Sensor 3
 P23AC - NOx Sensor Circuit Bank 1 Sensor 3
@@ -5234,7 +5234,7 @@ P25F8 - Turbocharger/Supercharger Bypass Valve C Control Circuit
 P25F9 - Turbocharger/Supercharger Bypass Valve C Control Circuit Low
 P25FA - Turbocharger/Supercharger Bypass Valve C Control Circuit High
 P25FB - Turbocharger/Supercharger Bypass Valve C Control Circuit Range/Performance
-P25FC - Turbocharger/Supercharger Bypass Valve C – Mechanical
+P25FC - Turbocharger/Supercharger Bypass Valve C - Mechanical
 P25FD - Turbocharger/Supercharger Bypass Valve C Temperature Too High
 P25FE - Supercharger Disconnect Clutch
 P25FF - Electrical System Voltage Stabilizer Control Module Performance
@@ -6678,8 +6678,8 @@ P2CB3 - Charge Air Cooler Coolant Pump B Stuck/Stalled
 P2CB4 - Charge Air Cooler Coolant Pump B Supply Voltage Circuit
 P2CB5 - Charge Air Cooler Coolant Pump B Control Module Overtemperature
 P2CB6 - Turbocharger/Supercharger B Boost System Performance
-P2CB7 - Turbocharger/Supercharger Boost Pressure B Not Detected – Mechanical
-P2CB8 - Turbocharger/Supercharger Boost Pressure B Too High – Mechanical
+P2CB7 - Turbocharger/Supercharger Boost Pressure B Not Detected - Mechanical
+P2CB8 - Turbocharger/Supercharger Boost Pressure B Too High - Mechanical
 P2CB9 - Fan 2 Underspeed
 P2CBA - Fan 2 Overspeed
 P2CBB - Fan 3 Underspeed
@@ -6780,10 +6780,10 @@ P2D19 - Exhaust Flow Control Valve C Position Circuit Low
 P2D1A - Exhaust Flow Control Valve C Position Circuit High
 P2D1B - Exhaust Flow Control Valve C Position Not Learned
 P2D1C - Cold Start EGR A/B Ratio Performance
-P2D1D - Reductant System Leak Detected – Small Leak
-P2D1E - Reductant System Leak Detected – Large Leak
-P2D1F - Reductant System Flow – Restricted
-P2D20 - Reductant System Flow – Blocked
+P2D1D - Reductant System Leak Detected - Small Leak
+P2D1E - Reductant System Leak Detected - Large Leak
+P2D1F - Reductant System Flow - Restricted
+P2D20 - Reductant System Flow - Blocked
 P2D21 - Turbocharger Interstage Pressure Sensor A Circuit
 P2D22 - Turbocharger Interstage Pressure Sensor A Circuit Range/Performance
 P2D23 - Turbocharger Interstage Pressure Sensor A Circuit Low
