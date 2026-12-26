@@ -58,6 +58,7 @@ public final class LookupCasesTest {
             test.definitionsCases();
             test.searchCases();
             test.byTypeCases();
+            test.statisticsCases();
             test.cacheClearedDuringLookup();
 
             if (!test.failures.isEmpty()) {
@@ -349,6 +350,21 @@ public final class LookupCasesTest {
             checkList(label, got, c[3] == null ? null : "type = ?",
                 c[2] == null ? 100 : Integer.parseInt(c[2]), c[3]);
         }
+    }
+
+    private void statisticsCases() throws SQLException {
+        Map<String, Integer> want = new HashMap<>();
+        for (String[] c : section("statistics", "name", "count", "where", "java")) {
+            int count = Integer.parseInt(stored(
+                "SELECT COUNT(" + c[1] + ") FROM dtc_definitions WHERE " + c[2] + " AND locale = 'en'").get(0));
+            check(count > 0, c[0] + ": the database has none");
+            for (String[] entry : entries(c[3])) {
+                want.put(entry[1], count);
+            }
+        }
+        check(!want.isEmpty(), "the case table has no statistics for this wrapper");
+        Map<String, Integer> got = db.getStatistics();
+        check(want.equals(got), "getStatistics() should be " + want + ", got " + got);
     }
 
     private void manufacturerCodesCases() throws SQLException {

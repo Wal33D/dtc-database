@@ -151,6 +151,18 @@ def _check_by_type(db, conn, case):
     _check_list(conn, label, got, None if row is None else "type = ?", (row,), 100 if limit is None else limit)
 
 
+def _check_statistics(db, conn, cases):
+    want = {}
+    for case in cases:
+        count = conn.execute(
+            f"SELECT COUNT({case['count']}) FROM dtc_definitions WHERE {case['where']} AND locale = 'en'"
+        ).fetchone()[0]
+        assert count > 0, f"{case['name']}: the database has none"
+        want.update((key, count) for key in case["python"])
+    got = db.get_statistics()
+    assert got == want, f"get_statistics() should be {want}, got {got}"
+
+
 def run_lookup_cases(db_path=DB_PATH, cases_path=CASES_PATH):
     """Check every case; raises AssertionError on the first that fails."""
     with open(cases_path, encoding="utf-8") as handle:
@@ -173,6 +185,7 @@ def run_lookup_cases(db_path=DB_PATH, cases_path=CASES_PATH):
             _check_search(db, conn, case)
         for case in cases["by_type"]:
             _check_by_type(db, conn, case)
+        _check_statistics(db, conn, cases["statistics"])
     finally:
         db.close()
         conn.close()

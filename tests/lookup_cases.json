@@ -31,7 +31,13 @@
     "",
     "by_type: get_by_type / getByType / getCodesByType with 'type' must return",
     "the rows stored under the type 'row' (null: an empty list), in the same",
-    "order, cut at 'limit'. The default is 100."
+    "order, cut at 'limit'. The default is 100.",
+    "",
+    "statistics: get_statistics / getStatistics must give SELECT COUNT('count')",
+    "over the rows where 'where' holds, under each key listed for the wrapper",
+    "(the wrappers name their keys differently), and no key that is not listed.",
+    "TypeScript also gives 'manufacturers', the count for each make; its test",
+    "checks that map."
   ],
   "lookup": [
     {"name": "make key as stored", "code": "P1690", "make": "CHEVY", "row": "CHEVY"},
@@ -163,5 +169,25 @@
     {"name": "unknown type", "type": "X", "row": null},
     {"name": "limit of zero", "type": "P", "limit": 0, "row": null},
     {"name": "negative limit", "type": "P", "limit": -1, "row": null}
+  ],
+  "statistics": [
+    {"name": "every definition", "count": "*", "where": "1 = 1",
+     "python": ["total"], "java": ["total"], "android": ["total_codes"], "typescript": ["totalCodes"]},
+    {"name": "codes, each counted once", "count": "DISTINCT code", "where": "1 = 1",
+     "python": ["unique_codes"], "java": ["unique_codes"], "android": [], "typescript": []},
+    {"name": "standard definitions", "count": "*", "where": "manufacturer = 'GENERIC'",
+     "python": ["generic", "generic_codes"], "java": ["generic", "generic_codes"], "android": ["generic_codes"], "typescript": ["genericCodes"]},
+    {"name": "definitions of a make", "count": "*", "where": "manufacturer != 'GENERIC'",
+     "python": ["manufacturer_specific", "manufacturer_codes"], "java": ["manufacturer_specific", "manufacturer_codes"], "android": ["manufacturer_codes"], "typescript": ["manufacturerCodes"]},
+    {"name": "makes", "count": "DISTINCT manufacturer", "where": "manufacturer != 'GENERIC'",
+     "python": ["manufacturers"], "java": ["manufacturers"], "android": [], "typescript": []},
+    {"name": "powertrain definitions", "count": "*", "where": "type = 'P'",
+     "python": ["type_P"], "java": ["type_P"], "android": ["P_codes"], "typescript": ["pCodes"]},
+    {"name": "body definitions", "count": "*", "where": "type = 'B'",
+     "python": ["type_B"], "java": ["type_B"], "android": ["B_codes"], "typescript": ["bCodes"]},
+    {"name": "chassis definitions", "count": "*", "where": "type = 'C'",
+     "python": ["type_C"], "java": ["type_C"], "android": ["C_codes"], "typescript": ["cCodes"]},
+    {"name": "network definitions", "count": "*", "where": "type = 'U'",
+     "python": ["type_U"], "java": ["type_U"], "android": ["U_codes"], "typescript": ["uCodes"]}
   ]
 }

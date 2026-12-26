@@ -50,6 +50,13 @@ interface ByTypeCase {
   row: string | null;
 }
 
+interface StatisticsCase {
+  name: string;
+  count: string;
+  where: string;
+  typescript: string[];
+}
+
 interface CaseTable {
   lookup: LookupCase[];
   manufacturer_codes: ManufacturerCodesCase[];
@@ -57,6 +64,7 @@ interface CaseTable {
   definitions: DefinitionsCase[];
   search: SearchCase[];
   by_type: ByTypeCase[];
+  statistics: StatisticsCase[];
 }
 
 const dbPath = path.join(__dirname, '../../data/dtc_codes.db');
@@ -226,5 +234,28 @@ describe('shared lookup cases (tests/lookup_cases.json)', () => {
       const got = c.limit === undefined ? db.getByType(type) : db.getByType(type, c.limit);
       checkList(got, c.row === null ? null : 'type = ?', [c.row], c.limit ?? 100);
     });
+  });
+
+  it('statistics', () => {
+    const want: Record<string, number> = {};
+    for (const c of cases.statistics) {
+      const { count } = raw
+        .prepare(`SELECT COUNT(${c.count}) AS count FROM dtc_definitions WHERE ${c.where} AND locale = 'en'`)
+        .get() as { count: number };
+      expect(count).toBeGreaterThan(0);
+      for (const key of c.typescript) {
+        want[key] = count;
+      }
+    }
+    const { manufacturers, ...counts } = db.getStatistics();
+    expect(counts).toEqual(want);
+
+    const makes = raw
+      .prepare(
+        "SELECT manufacturer, COUNT(*) AS count FROM dtc_definitions WHERE manufacturer != 'GENERIC' AND locale = 'en' " +
+          'GROUP BY manufacturer'
+      )
+      .all() as { manufacturer: string; count: number }[];
+    expect(manufacturers).toEqual(Object.fromEntries(makes.map(m => [m.manufacturer, m.count])));
   });
 });
