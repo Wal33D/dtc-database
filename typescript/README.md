@@ -7,7 +7,7 @@ TypeScript wrapper for the SQLite DTC dataset in this repository.
 - Total definitions: `18,655`
 - Generic definitions: `9,341`
 - Manufacturer-specific definitions: `9,314`
-- Manufacturers (excluding `GENERIC`): `32`
+- Manufacturers: `31`, and a mixed list stored as `OTHER` with `2,620` definitions whose make is not recorded
 
 ## Status
 
@@ -83,6 +83,13 @@ Manufacturer names: case and surrounding spaces do not matter, and the make
 names a VIN decoder returns are accepted next to the keys the database stores
 (`CHEVROLET` for `CHEVY`, `MERCEDES-BENZ` for `MERCEDES`, `VW` for
 `VOLKSWAGEN`). The `manufacturer` field of a result is always the stored key.
+
+The key `OTHER` is not a make. It holds codes whose make is not recorded, among
+them every body, chassis and network code that is not generic. No make falls
+back to it: `getDTC("B1317", "FORD")` gives `null`. `getDefinitions("B1317")`
+lists it, and `getDTC("B1317", "OTHER")` asks for it by name. Show such a
+meaning as "make not known". `getStatistics().manufacturers` has an entry for
+`OTHER` too.
 
 ## Example Statistics Shape
 

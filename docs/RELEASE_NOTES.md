@@ -11,6 +11,12 @@
   0 to 3) and on a source file that is not named after a known make, instead of making a manufacturer called `NOTES` out
   of `notes.txt`. A new make has to be added to `KNOWN_MAKES` in that script.
 
+### Documentation
+
+- The manufacturer `OTHER` is explained in `docs/API.md` and both READMEs. It is a mixed list of codes whose make is not
+  recorded, not a make, so the documents now say 31 manufacturers and a mixed list where they said 32 manufacturers. The
+  rows are unchanged.
+
 ## 2026-12-26 - The Same Rows from Every Wrapper
 
 ### Fixed

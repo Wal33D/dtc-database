@@ -24,7 +24,8 @@ import java.util.Map;
  *
  * Features:
  * - 9,341 generic OBD-II codes
- * - 9,314 manufacturer-specific definitions across 32 manufacturers
+ * - 9,314 manufacturer-specific definitions across 31 manufacturers
+ *   and a mixed list (OTHER) of codes whose make is not recorded
  * - Fast lookup with built-in caching
  * - Full-text search capability
  * - Thread-safe singleton pattern

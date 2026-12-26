@@ -72,7 +72,9 @@ QUOTED_COUNTS = {
         (r'\| Unique DTC codes \| ([\d,]+) \|', 'unique'),
         (r'\| Generic OBD-II definitions \| ([\d,]+) \|', 'generic'),
         (r'\| Manufacturer-specific definitions \| ([\d,]+) \|', 'specific'),
-        (r'\| Manufacturers \(excluding `GENERIC`\) \| ([\d,]+) \|', 'makes'),
+        (r'\| Manufacturers \| ([\d,]+) \|', 'makes'),
+        (r'\| Definitions in the mixed list `OTHER` \| ([\d,]+) \|', 'OTHER'),
+        (r'those of ([\d,]+) makes and of one mixed list', 'makes'),
         (r'\| Powertrain \(`P`\) \| ([\d,]+) \|', 'P'),
         (r'\| Body \(`B`\) \| ([\d,]+) \|', 'B'),
         (r'\| Chassis \(`C`\) \| ([\d,]+) \|', 'C'),
@@ -83,7 +85,8 @@ QUOTED_COUNTS = {
         (r'- Total definitions: `([\d,]+)`', 'total'),
         (r'- Generic definitions: `([\d,]+)`', 'generic'),
         (r'- Manufacturer-specific definitions: `([\d,]+)`', 'specific'),
-        (r'- Manufacturers \(excluding `GENERIC`\): `([\d,]+)`', 'makes'),
+        (r'- Manufacturers: `([\d,]+)`, and a mixed list', 'makes'),
+        (r'stored as `OTHER` with `([\d,]+)` definitions', 'OTHER'),
         (r'\btotalCodes: (\d+)', 'total'),
         (r'\bgenericCodes: (\d+)', 'generic'),
         (r'\bmanufacturerCodes: (\d+)', 'specific'),
@@ -101,7 +104,7 @@ QUOTED_COUNTS = {
         (r'access to ([\d,]+) diagnostic code definitions', 'total'),
         (r'- ([\d,]+) generic SAE J2012 codes', 'generic'),
         (r'- ([\d,]+) manufacturer-specific definitions', 'specific'),
-        (r'- ([\d,]+) manufacturer brands', 'makes'),
+        (r'- ([\d,]+) manufacturer brands and a mixed list \(OTHER\)', 'makes'),
     ],
     'typescript/src/index.ts': [
         (r'([\d,]+) code definitions from SAE J2012', 'total'),
@@ -110,7 +113,14 @@ QUOTED_COUNTS = {
         (r'access to ([\d,]+) OBD-II diagnostic code definitions', 'total'),
         (r'- ([\d,]+) generic OBD-II codes', 'generic'),
         (r'- ([\d,]+) manufacturer-specific definitions across', 'specific'),
-        (r'definitions across ([\d,]+) manufacturers', 'makes'),
+        (r'definitions across ([\d,]+) manufacturers\n \*   and a mixed list \(OTHER\)', 'makes'),
+    ],
+    'docs/API.md': [
+        (r'holds ([\d,]+) makes and a mixed list', 'makes'),
+        (r'`OTHER` and has ([\d,]+) definitions', 'OTHER'),
+        (r'([\d,]+) codes are in no other list', 'other_only'),
+        (r'\["manufacturers"\]` is ([\d,]+), for', 'manufacturer_keys'),
+        (r'is [\d,]+, for ([\d,]+) makes and this list', 'makes'),
     ],
     # Only the newest entry: older entries give the counts of their own date.
     'docs/RELEASE_NOTES.md': [
@@ -118,7 +128,7 @@ QUOTED_COUNTS = {
         (r'unique codes: `([\d,]+)` \(was', 'unique'),
         (r'generic: `([\d,]+)` \(was', 'generic'),
         (r'manufacturer-specific definitions: `([\d,]+)` \(was', 'specific'),
-        (r'manufacturers excluding `GENERIC`: `([\d,]+)` \(was', 'makes'),
+        (r'manufacturers excluding `GENERIC`: `([\d,]+)` \(was', 'manufacturer_keys'),
         (r'Powertrain `([\d,]+)`', 'P'),
         (r'Body `([\d,]+)`', 'B'),
         (r'Chassis `([\d,]+)`', 'C'),
@@ -512,7 +522,14 @@ def database_counts():
         SELECT COUNT(DISTINCT manufacturer) FROM dtc_definitions
         WHERE locale = 'en' AND manufacturer != 'GENERIC'
     """)
-    counts['makes'] = cursor.fetchone()[0]
+    counts['manufacturer_keys'] = cursor.fetchone()[0]
+    counts['makes'] = counts['manufacturer_keys'] - 1  # OTHER is a mixed list, not a make
+    cursor.execute("""
+        SELECT COUNT(DISTINCT code) FROM dtc_definitions
+        WHERE manufacturer = 'OTHER' AND code NOT IN
+              (SELECT code FROM dtc_definitions WHERE manufacturer != 'OTHER')
+    """)
+    counts['other_only'] = cursor.fetchone()[0]
     cursor.execute("SELECT type, COUNT(*) FROM dtc_definitions WHERE locale = 'en' GROUP BY type")
     counts.update(dict(cursor.fetchall()))
     cursor.execute("""
@@ -566,6 +583,34 @@ def test_quoted_counts():
         return False
     print(f"  ✓ PASS: {quoted} quoted counts in {len(QUOTED_COUNTS)} files match the database "
           f"({counts['total']:,} rows, {counts['makes']} makes)")
+    return True
+
+
+def test_mixed_list():
+    """What docs/API.md says about OTHER, the mixed list, holds in the database"""
+    print("\n=== Testing The Mixed List ===\n")
+    print("Test 20: Checking what the documents say about OTHER...")
+
+    for path in ('README.md', 'docs/API.md', 'typescript/README.md'):
+        with open(path, encoding='utf-8') as doc:
+            if '`OTHER`' not in doc.read():
+                print(f"  ✗ FAIL: {path} does not mention OTHER")
+                return False
+
+    conn = sqlite3.connect(DB_PATH)
+    elsewhere = conn.execute("""
+        SELECT code, manufacturer FROM dtc_definitions
+        WHERE type != 'P' AND manufacturer NOT IN ('GENERIC', 'OTHER')
+    """).fetchall()
+    b1317 = conn.execute("SELECT manufacturer, description FROM dtc_definitions WHERE code = 'B1317'").fetchall()
+    conn.close()
+    if elsewhere:
+        print(f"  ✗ FAIL: docs/API.md says no make has body, chassis or network codes, but {elsewhere[:3]} do")
+        return False
+    if b1317 != [('OTHER', 'Battery Voltage High')]:
+        print(f"  ✗ FAIL: the B1317 example in docs/API.md is out of date: {b1317}")
+        return False
+    print("  ✓ PASS: The documents explain OTHER, and it is as they say")
     return True
 
 
@@ -730,6 +775,7 @@ if __name__ == '__main__':
         test_duplicates,
         test_single_builder,
         test_quoted_counts,
+        test_mixed_list,
     ))
     if success:
         print("\n=== All Tests Passed! ===")

@@ -24,11 +24,16 @@ Values below are from `data/dtc_codes.db` (`locale='en'`):
 | Unique DTC codes | 12,122 |
 | Generic OBD-II definitions | 9,341 |
 | Manufacturer-specific definitions | 9,314 |
-| Manufacturers (excluding `GENERIC`) | 32 |
+| Manufacturers | 31 |
+| Definitions in the mixed list `OTHER` | 2,620 |
 | Powertrain (`P`) | 14,719 |
 | Body (`B`) | 1,445 |
 | Chassis (`C`) | 964 |
 | Network (`U`) | 1,527 |
+
+The manufacturer-specific definitions are those of 31 makes and of one mixed list, stored as the manufacturer `OTHER`:
+codes whose make is not recorded. All body, chassis and network codes that are not generic are in that list, so asking
+for one with a make finds nothing. See [The mixed list `OTHER`](docs/API.md#the-mixed-list-other).
 
 ## Sister Projects
 
