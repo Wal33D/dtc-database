@@ -136,11 +136,16 @@ public final class LookupCasesTest {
         return values;
     }
 
+    /** The code as stored. The table has spaces only around a code, so all of them can go. */
+    private static String plain(String code) {
+        return code.replaceAll("[\\s\\p{Z}]", "").toUpperCase(Locale.ROOT);
+    }
+
     private String storedDescription(String code, String row) throws SQLException {
         try (PreparedStatement statement = raw.prepareStatement(
             "SELECT description FROM dtc_definitions WHERE code = ? AND manufacturer = ? AND locale = 'en'"
         )) {
-            statement.setString(1, code.trim().toUpperCase(Locale.ROOT));
+            statement.setString(1, plain(code));
             statement.setString(2, row);
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() ? resultSet.getString(1) : null;
@@ -181,7 +186,7 @@ public final class LookupCasesTest {
             }
 
             boolean generic = "GENERIC".equals(row);
-            check(dtc.code.equals(code.trim().toUpperCase(Locale.ROOT)), label + ": code is " + quote(dtc.code));
+            check(dtc.code.equals(plain(code)), label + ": code is " + quote(dtc.code));
             check(want.equals(dtc.description), label + " should be " + quote(want) + ", got " + quote(dtc.description));
             check(want.equals(description), label + ": getDescription gave " + quote(description) + ", not " + quote(want));
             check(Objects.equals(dtc.manufacturer, generic ? null : row), label + ": manufacturer is " + quote(dtc.manufacturer));
@@ -224,7 +229,7 @@ public final class LookupCasesTest {
                 "SELECT manufacturer, description FROM dtc_definitions WHERE code = ? AND locale = 'en' " +
                     "ORDER BY (manufacturer = 'GENERIC') DESC, manufacturer"
             )) {
-                statement.setString(1, code.trim().toUpperCase(Locale.ROOT));
+                statement.setString(1, plain(code));
                 try (ResultSet resultSet = statement.executeQuery()) {
                     while (resultSet.next()) {
                         want.add(resultSet.getString(1) + " | " + resultSet.getString(2));

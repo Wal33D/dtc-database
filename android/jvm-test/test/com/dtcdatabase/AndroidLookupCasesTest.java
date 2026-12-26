@@ -174,10 +174,15 @@ public final class AndroidLookupCasesTest {
         return values;
     }
 
+    /** The code as stored. The table has spaces only around a code, so all of them can go. */
+    private static String plain(String code) {
+        return code.replaceAll("[\\s\\p{Z}]", "").toUpperCase(Locale.ROOT);
+    }
+
     private String storedDescription(String code, String row) throws SQLException {
         List<String> found = stored(
             "SELECT description FROM dtc_definitions WHERE code = ? AND manufacturer = ? AND locale = 'en'",
-            code.trim().toUpperCase(Locale.ROOT), row);
+            plain(code), row);
         return found.isEmpty() ? null : found.get(0);
     }
 
@@ -223,7 +228,7 @@ public final class AndroidLookupCasesTest {
             }
 
             boolean generic = "GENERIC".equals(row);
-            check(dtc.code.equals(code.trim().toUpperCase(Locale.ROOT)), label + ": code is " + quote(dtc.code));
+            check(dtc.code.equals(plain(code)), label + ": code is " + quote(dtc.code));
             check(want.equals(dtc.description), label + " should be " + quote(want) + ", got " + quote(dtc.description));
             check(want.equals(description), label + ": getDescription gave " + quote(description) + ", not " + quote(want));
             check(row.equals(dtc.manufacturer), label + ": manufacturer is " + quote(dtc.manufacturer));
@@ -270,7 +275,7 @@ public final class AndroidLookupCasesTest {
             List<String> want = stored(
                 "SELECT manufacturer || ' | ' || description FROM dtc_definitions WHERE code = ? AND locale = 'en' " +
                     "ORDER BY (manufacturer = 'GENERIC') DESC, manufacturer",
-                code.trim().toUpperCase(Locale.ROOT));
+                plain(code));
 
             List<String> got = new ArrayList<>();
             List<String> makes = new ArrayList<>();

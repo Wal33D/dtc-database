@@ -13,6 +13,8 @@
   outside Java).
 - All four wrappers: `%` and `_` in a search keyword match only themselves. `"_"` used to match every row, and `"100%"`
   every row with `100` in it.
+- Java and Android: a no-break space next to a code, a make or a search keyword is ignored, as Python and TypeScript do.
+  `"P0420\u00a0"` used to find nothing.
 
 ## 2026-12-26 - Threads and Opening the Database File
 

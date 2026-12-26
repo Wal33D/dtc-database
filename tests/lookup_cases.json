@@ -48,6 +48,12 @@
     {"name": "lower-case code with spaces around it", "code": " p0420 ", "make": null, "row": "GENERIC"},
     {"name": "lower-case code with spaces, with a make", "code": " p1690 ", "make": "FORD", "row": "FORD"},
 
+    {"name": "no-break space after the code, as pasted from a web page", "code": "P0420\u00a0", "make": null, "row": "GENERIC"},
+    {"name": "no-break spaces around the code and the make", "code": "\u00a0p1690\u00a0", "make": "\u00a0Ford\u00a0", "row": "FORD"},
+    {"name": "narrow, figure and wide spaces around the code", "code": "\u202f\u2007P0420\u3000", "make": null, "row": "GENERIC"},
+    {"name": "a make of only a no-break space counts as no make", "code": "P0420", "make": "\u00a0", "row": "GENERIC"},
+    {"name": "a code of only a no-break space", "code": "\u00a0", "make": null, "row": null},
+
     {"name": "standard code, no make", "code": "P0300", "make": null, "row": "GENERIC",
      "description": "Random/Multiple Cylinder Misfire Detected"},
     {"name": "standard code with a make falls back to the standard row", "code": "P0171", "make": "FORD", "row": "GENERIC"},
@@ -84,6 +90,7 @@
     {"make": "ford", "row": "FORD"},
     {"make": "  Ford ", "row": "FORD"},
     {"make": "NOSUCHMAKE", "row": null},
+    {"make": "\u00a0Ford\u00a0", "row": "FORD"},
     {"make": "", "row": null},
     {"make": "FORD", "limit": 0, "row": null},
     {"make": "FORD", "limit": -1, "row": null}
@@ -101,6 +108,9 @@
     {"name": "with a make that has no row for the code",
      "codes": ["P1259", "P0420"], "make": "FORD",
      "rows": {"P0420": "GENERIC"}},
+    {"name": "no-break spaces around the codes",
+     "codes": ["P0420\u00a0", "\u00a0P0300"],
+     "rows": {"P0420": "GENERIC", "P0300": "GENERIC"}},
     {"name": "nothing known", "codes": ["X9999"], "rows": {}},
     {"name": "no codes", "codes": [], "rows": {}}
   ],
@@ -108,6 +118,7 @@
     {"name": "a code each make defines for itself", "code": " p1690 ", "includes": ["ACURA", "CHEVY", "FORD", "GM"]},
     {"name": "a standard code one make also defines", "code": "P0171", "includes": ["GENERIC", "BUICK"]},
     {"name": "a standard code", "code": "p0300", "includes": ["GENERIC"]},
+    {"name": "a no-break space after the code", "code": "P0171\u00a0", "includes": ["GENERIC", "BUICK"]},
     {"name": "unknown code", "code": "X9999", "includes": []},
     {"name": "empty code", "code": "", "includes": []}
   ],
@@ -127,6 +138,8 @@
     {"name": "a percent sign between two words", "keyword": "oxygen%sensor", "find": null},
     {"name": "a backslash is only a backslash", "keyword": "IDM\\_EN", "find": null},
     {"name": "empty keyword", "keyword": "", "find": null},
+    {"name": "no-break spaces around the keyword", "keyword": "\u00a0P0420\u00a0", "find": "P0420"},
+    {"name": "keyword of only a no-break space", "keyword": "\u00a0", "find": null},
     {"name": "blank keyword", "keyword": "   ", "find": null},
     {"name": "no keyword", "keyword": null, "find": null},
     {"name": "limit of zero", "keyword": "sensor", "limit": 0, "find": null},

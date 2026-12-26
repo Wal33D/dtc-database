@@ -171,12 +171,32 @@ public class DTCDatabase extends SQLiteOpenHelper {
     }
 
     /**
+     * The text without the spaces around it. Not trim(), which keeps a
+     * no-break space (U+00A0), common in text pasted from a web page or a PDF.
+     */
+    private static String strip(String text) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && isSpace(text.charAt(start))) {
+            start++;
+        }
+        while (end > start && isSpace(text.charAt(end - 1))) {
+            end--;
+        }
+        return text.substring(start, end);
+    }
+
+    private static boolean isSpace(char c) {
+        return c <= ' ' || Character.isWhitespace(c) || Character.isSpaceChar(c);
+    }
+
+    /**
      * The code as the database stores it: no surrounding spaces, upper case.
      * Empty for null. Locale.ROOT, so a Turkish phone does not turn "i" into
      * a dotted capital that matches nothing.
      */
     static String normalizeCode(String code) {
-        return code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
+        return code == null ? "" : strip(code).toUpperCase(Locale.ROOT);
     }
 
     /**
@@ -187,7 +207,7 @@ public class DTCDatabase extends SQLiteOpenHelper {
         if (manufacturer == null) {
             return null;
         }
-        String cleaned = manufacturer.trim().toUpperCase(Locale.ROOT);
+        String cleaned = strip(manufacturer).toUpperCase(Locale.ROOT);
         if (cleaned.isEmpty()) {
             return null;
         }
@@ -402,7 +422,7 @@ public class DTCDatabase extends SQLiteOpenHelper {
     public List<DTC> searchByKeyword(String keyword, int limit) {
         List<DTC> results = new ArrayList<>();
 
-        String cleaned = keyword == null ? "" : keyword.trim();
+        String cleaned = keyword == null ? "" : strip(keyword);
         if (cleaned.isEmpty() || limit <= 0) {
             return results;
         }
