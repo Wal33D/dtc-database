@@ -9,6 +9,8 @@
 - TypeScript: `readOnly: false` no longer switches the database file to WAL mode. The switch was stored in the file, which
   then could not be read from a folder without write permission. If you opened your copy that way, replace it with the
   shipped `dtc_codes.db`.
+- Java and Android: `getDescription` no longer returns `null` for a known code when another thread clears the cache during
+  the lookup. The Android cache and locale are now safe to use from several threads.
 
 ## 2026-12-24 - Data Corrections and One Database Builder
 
