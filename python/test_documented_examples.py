@@ -112,6 +112,26 @@ def check_service_center():
     for make in ("Honda", None):
         estimate = center.estimate_repair_cost("P1690", make)
         assert estimate["confidence"] == "low", f"no P1690 repair with make {make}, ServiceCenter estimates {estimate}"
+
+    # One make under its two names, and one code typed two ways, are one history
+    center.log_repair("VIN", "P0420", 900.0, "Test", make="Chevrolet")
+    center.log_repair("VIN", " p0420", 700.0, "Test", make="Chevy")
+    center.log_repair("VIN", "P0420", 300.0, "Test", make="VW")
+    for code, make, cost, count in (
+        ("P0420", "Chevrolet", 800.0, 2), ("p0420 ", " chevy", 800.0, 2), ("P0420", "Volkswagen", 300.0, 1),
+    ):
+        estimate = center.estimate_repair_cost(code, make)
+        assert (estimate["estimated"], estimate.get("based_on")) == (cost, count), \
+            f"for {code!r} on a {make!r}, ServiceCenter estimates {estimate}, expected {cost} based on {count}"
+    center.log_repair("VIN", "P0420", 500.0, "Test", make=" ")
+    assert center.estimate_repair_cost("P0420").get("based_on") == 1, "a blank make should count as no make"
+    p0420 = [(issue["code"], issue["occurrences"]) for issue in center.get_common_issues() if "0420" in issue["code"]]
+    # Five: the usage lines of the example log one for a Honda
+    assert p0420 == [("P0420", 5)], f"five repairs of P0420 should be one issue, ServiceCenter lists {p0420}"
+    stored = center.service_db.execute("SELECT DISTINCT code, make FROM repairs ORDER BY code, make").fetchall()
+    assert stored == [
+        ("P0420", None), ("P0420", "CHEVY"), ("P0420", "HONDA"), ("P0420", "VOLKSWAGEN"), ("P1690", "FORD"), ("P1690", "GM"),
+    ], f"ServiceCenter stores {stored}"
     center.service_db.close()
 
 

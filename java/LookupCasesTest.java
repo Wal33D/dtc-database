@@ -269,10 +269,10 @@ public final class LookupCasesTest {
 
     /** The map a wrapper keeps its descriptions in. */
     @SuppressWarnings("unchecked")
-    private static Map<String, String> cacheOf(DTCDatabaseCore wrapper) throws ReflectiveOperationException {
+    private static Map<List<String>, String> cacheOf(DTCDatabaseCore wrapper) throws ReflectiveOperationException {
         Field cache = DTCDatabaseCore.class.getDeclaredField("descriptionCache");
         cache.setAccessible(true);
-        return (Map<String, String>) cache.get(wrapper);
+        return (Map<List<String>, String>) cache.get(wrapper);
     }
 
     /**
@@ -280,7 +280,7 @@ public final class LookupCasesTest {
      * test writes a mark over the cached text: an answer from the cache has it.
      */
     private void descriptionsAreCached() throws ReflectiveOperationException, SQLException {
-        Map<String, String> cache = cacheOf(db);
+        Map<List<String>, String> cache = cacheOf(db);
         String want = storedDescription("P0420", "GENERIC");
         db.clearCache();
         check(cache.isEmpty(), "clearCache() should leave no entry, left " + cache.size());
@@ -295,7 +295,7 @@ public final class LookupCasesTest {
             "after clearCache(), P0420 should come from the database again");
 
         // Collections.synchronizedMap: several threads may look codes up at once.
-        check(cache.getClass() == Collections.synchronizedMap(new HashMap<String, String>()).getClass(),
+        check(cache.getClass() == Collections.synchronizedMap(new HashMap<List<String>, String>()).getClass(),
             "the cache should be a synchronized map, is " + cache.getClass().getName());
     }
 
@@ -306,8 +306,8 @@ public final class LookupCasesTest {
                 check(small.getDescription(code) != null, code + " should have a description");
             }
             List<String> codes = new ArrayList<>();
-            for (String key : cacheOf(small).keySet()) {
-                codes.add(key.substring(0, 5));
+            for (List<String> key : cacheOf(small).keySet()) {
+                codes.add(key.get(0));
             }
             Collections.sort(codes);
             check(codes.equals(Arrays.asList("C0035", "P0171", "P0420")),
@@ -322,7 +322,7 @@ public final class LookupCasesTest {
      * get its description, never null.
      */
     private void cacheClearedDuringLookup() throws ReflectiveOperationException, SQLException {
-        Map<String, String> clearedAfterEachCall = new HashMap<String, String>() {
+        Map<List<String>, String> clearedAfterEachCall = new HashMap<List<String>, String>() {
             @Override
             public boolean containsKey(Object key) {
                 boolean found = super.containsKey(key);

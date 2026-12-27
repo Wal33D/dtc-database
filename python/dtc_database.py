@@ -13,7 +13,7 @@ import sqlite3
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 # Make names an app may pass (a VIN decoder returns "CHEVROLET" and
 # "MERCEDES-BENZ") that differ from the key the database stores.
@@ -109,7 +109,7 @@ class DTCDatabase:
         self.db_path = db_path
         self.locale = locale
         self.cache_size = cache_size
-        self.cache: OrderedDict[str, str] = OrderedDict()
+        self.cache: OrderedDict[Tuple[str, str, str], str] = OrderedDict()
 
         # Held for the whole of every public method, so the connection, the
         # cache and the locale are only used by one thread at a time. sqlite3
@@ -145,14 +145,14 @@ class DTCDatabase:
         cleaned = manufacturer.strip(SPACES).upper()
         return MANUFACTURER_ALIASES.get(cleaned, cleaned) or None
 
-    def _cache_get(self, key: str) -> Optional[str]:
+    def _cache_get(self, key: Tuple[str, str, str]) -> Optional[str]:
         if key not in self.cache:
             return None
         value = self.cache.pop(key)
         self.cache[key] = value
         return value
 
-    def _cache_set(self, key: str, value: str) -> None:
+    def _cache_set(self, key: Tuple[str, str, str], value: str) -> None:
         if key in self.cache:
             self.cache.pop(key)
         self.cache[key] = value
@@ -191,7 +191,8 @@ class DTCDatabase:
         self._check_open()
         normalized_code = self._normalize_code(code)
         normalized_manufacturer = self._normalize_manufacturer(manufacturer)
-        cache_key = f"{normalized_code}:{normalized_manufacturer or 'GENERIC'}:{self.locale}"
+        # Not one joined text: a code or a make may hold any separator.
+        cache_key = (normalized_code, normalized_manufacturer or "GENERIC", self.locale)
 
         cached = self._cache_get(cache_key)
         if cached is not None:

@@ -9,6 +9,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -93,8 +94,8 @@ public class DTCDatabase extends SQLiteOpenHelper {
     private volatile String currentLocale = "en"; // Default to English
 
     // Cache for frequently accessed codes (limit to 100 entries)
-    private final Map<String, String> descriptionCache =
-            Collections.synchronizedMap(new HashMap<String, String>());
+    private final Map<List<String>, String> descriptionCache =
+            Collections.synchronizedMap(new HashMap<List<String>, String>());
     private static final int CACHE_MAX_SIZE = 100;
 
     /**
@@ -264,8 +265,9 @@ public class DTCDatabase extends SQLiteOpenHelper {
         }
 
         String normalizedManufacturer = normalizeManufacturer(manufacturer);
-        String cacheKey = normalizedCode + ":"
-                + (normalizedManufacturer != null ? normalizedManufacturer : GENERIC) + ":" + currentLocale;
+        // Not one joined text: a code or a make may hold any separator.
+        List<String> cacheKey = Arrays.asList(
+                normalizedCode, normalizedManufacturer != null ? normalizedManufacturer : GENERIC, currentLocale);
 
         // One get, not containsKey and then get: another thread may clear or
         // evict the entry in between, and null means "no such code".

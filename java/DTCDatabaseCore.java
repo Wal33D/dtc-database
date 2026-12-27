@@ -9,6 +9,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -55,7 +56,7 @@ public class DTCDatabaseCore implements AutoCloseable {
     private final Connection connection;
     private final String locale;
     private final int cacheSize;
-    private final Map<String, String> descriptionCache;
+    private final Map<List<String>, String> descriptionCache;
     private volatile boolean closed;
 
     public DTCDatabaseCore() {
@@ -91,9 +92,9 @@ public class DTCDatabaseCore implements AutoCloseable {
         this.connection = openConnection(dbPath);
 
         this.descriptionCache = Collections.synchronizedMap(
-            new LinkedHashMap<String, String>(cacheSize, 0.75f, true) {
+            new LinkedHashMap<List<String>, String>(cacheSize, 0.75f, true) {
                 @Override
-                protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+                protected boolean removeEldestEntry(Map.Entry<List<String>, String> eldest) {
                     return size() > DTCDatabaseCore.this.cacheSize;
                 }
             }
@@ -312,7 +313,9 @@ public class DTCDatabaseCore implements AutoCloseable {
         }
 
         String normalizedManufacturer = normalizeManufacturer(manufacturer);
-        String cacheKey = normalizedCode + ":" + (normalizedManufacturer == null ? "GENERIC" : normalizedManufacturer) + ":" + locale;
+        // Not one joined text: a code or a make may hold any separator.
+        List<String> cacheKey = Arrays.asList(
+            normalizedCode, normalizedManufacturer == null ? "GENERIC" : normalizedManufacturer, locale);
 
         // One get, not containsKey and then get: another thread may clear or
         // evict the entry in between, and null means "no such code".

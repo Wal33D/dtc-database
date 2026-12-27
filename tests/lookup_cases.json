@@ -9,6 +9,8 @@
     "The tests read that row from the database and compare the description,",
     "so the table does not go stale when a description is corrected.",
     "An optional 'description' pins the exact text as well.",
+    "The cases are asked in this order, on one database object: the pairs at the",
+    "end check that the description cache does not mix up two questions.",
     "",
     "manufacturer_codes: the list for 'make' must be exactly the codes stored",
     "under the key 'row' (null: an empty list). The tests ask for every row,",
@@ -94,7 +96,12 @@
     {"name": "empty code", "code": "", "make": null, "row": null},
     {"name": "empty code with a make", "code": "", "make": "FORD", "row": null},
     {"name": "null code", "code": null, "make": null, "row": null},
-    {"name": "null code with a make", "code": null, "make": "FORD", "row": null}
+    {"name": "null code with a make", "code": null, "make": "FORD", "row": null},
+
+    {"name": "a code and its make, asked just before the two joined by a colon", "code": "P1690", "make": "FORD", "row": "FORD"},
+    {"name": "code and make joined by a colon are no code, whatever was asked before", "code": "P1690:FORD", "make": null, "row": null},
+    {"name": "an unknown make with a colon in it, asked just before the next case", "code": "P0420", "make": "FORD:GENERIC", "row": "GENERIC"},
+    {"name": "the start of that make joined to the code is no code either", "code": "P0420:FORD", "make": null, "row": null}
   ],
   "manufacturer_codes": [
     {"make": "CHEVY", "row": "CHEVY"},

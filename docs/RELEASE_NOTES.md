@@ -14,12 +14,18 @@
   order mark was ignored only in TypeScript, `U+0085` only in Python, and most control characters only in Java and Android.
 - Python and TypeScript: `None` or `null` in place of the list of codes of a batch gives an empty result, as in Java and
   Android. It used to throw.
+- All four wrappers: the description cache no longer mixes up two questions whose code and make read the same once joined
+  by a colon. In TypeScript the unknown code `P1690:FORD` was answered after `P1690` had been asked for `FORD`; in the
+  others it took a make with a colon in it.
 
 ### Documentation
 
 - The `ServiceCenter` example in `docs/USAGE.md` keeps the make of each repair and estimates the cost for one make. It
   averaged the repairs of a code over all makes, although `P1690` is one fault on a Ford and another on a GM. A
   `service_records.db` made with the older example has no `make` column: add it with `ALTER TABLE`, or start a new file.
+- The same example stores the code and the make as the DTC database spells them, and looks them up that way. A repair
+  logged for a Chevrolet was not found for a Chevy, and ` p0420` was listed as another fault than `P0420`. Repairs logged
+  before keep the spelling they were typed with.
 
 ## 2026-12-26 - Spelling, Build Checks and Documents
 

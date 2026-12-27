@@ -94,7 +94,7 @@ describe('DTCDatabase', () => {
         for (const code of ['P0420', 'P0300', 'P0171', 'C0035', 'U0100']) {
           expect(small.getDescription(code)).not.toBeNull();
         }
-        expect([...cache.keys()]).toEqual(['P0171', 'C0035', 'U0100']);
+        expect([...cache.keys()].map(key => JSON.parse(key)[0])).toEqual(['P0171', 'C0035', 'U0100']);
       } finally {
         small.close();
       }
