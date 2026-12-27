@@ -87,6 +87,19 @@ describe('DTCDatabase', () => {
       expect(desc2).toBe(desc1);
     });
 
+    it('should cache no more than cacheSize descriptions', () => {
+      const small = new DTCDatabase({ dbPath: path.join(__dirname, '../../data/dtc_codes.db'), cacheSize: 3 });
+      try {
+        const { cache } = small as unknown as { cache: Map<string, string> };
+        for (const code of ['P0420', 'P0300', 'P0171', 'C0035', 'U0100']) {
+          expect(small.getDescription(code)).not.toBeNull();
+        }
+        expect([...cache.keys()]).toEqual(['P0171', 'C0035', 'U0100']);
+      } finally {
+        small.close();
+      }
+    });
+
     it('should return null for invalid codes', () => {
       const desc = db.getDescription('INVALID');
       expect(desc).toBeNull();

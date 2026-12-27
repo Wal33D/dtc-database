@@ -161,6 +161,7 @@
     {"name": "a percent sign is only a percent sign", "keyword": "100%", "find": null},
     {"name": "a percent sign between two words", "keyword": "oxygen%sensor", "find": null},
     {"name": "a backslash is only a backslash", "keyword": "IDM\\_EN", "find": null},
+    {"name": "a backslash inside a word that many rows hold", "keyword": "oxy\\gen", "find": null},
     {"name": "empty keyword", "keyword": "", "find": null},
     {"name": "no-break spaces around the keyword", "keyword": "\u00a0P0420\u00a0", "find": "P0420"},
     {"name": "keyword of only a no-break space", "keyword": "\u00a0", "find": null},

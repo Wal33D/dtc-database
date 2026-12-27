@@ -164,6 +164,31 @@ def test_threads():
     print("✓ One instance answers in several threads")
 
 
+def test_cache():
+    """A description asked before comes from the cache, which holds cache_size entries and no more."""
+    db = DTCDatabase(db_path="data/dtc_codes.db", cache_size=3)
+    queries = []
+    db.conn.set_trace_callback(queries.append)  # called with every statement SQLite runs
+
+    def asks_database(code):
+        queries.clear()
+        assert db.get_description(code), f"{code} should have a description"
+        return bool(queries)
+
+    assert asks_database("P0420"), "the first lookup of P0420 should ask the database"
+    assert not asks_database(" p0420 "), "the second lookup of P0420 should come from the cache"
+
+    for code in ("P0300", "P0171"):
+        asks_database(code)
+    assert not asks_database("P0420"), "three codes should fit in a cache of three"
+    asks_database("C0035")
+    assert len(db.cache) == 3, f"a cache of three holds {len(db.cache)} entries"
+    assert not asks_database("P0420"), "P0420 was used last but one and should still be cached"
+    assert asks_database("P0300"), "P0300 was used longest ago and should have left the cache"
+    db.close()
+    print("✓ Descriptions are cached, up to the size of the cache")
+
+
 def test_closed():
     """After close() every lookup raises the same error, also one that needs no query."""
     db = DTCDatabase(db_path="data/dtc_codes.db")
@@ -202,6 +227,7 @@ def test_closed():
 if __name__ == "__main__":
     test_dtc_database()
     test_threads()
+    test_cache()
     test_closed()
     # The cases shared with the Java and TypeScript wrappers (tests/lookup_cases.json).
     print(f"✓ {run_lookup_cases()} shared lookup cases passed")

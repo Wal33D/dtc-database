@@ -89,6 +89,8 @@ public final class AndroidLookupCasesTest {
             test.byTypeCases();
             test.spacesCases();
             test.statisticsCases();
+            test.descriptionsAreCached();
+            test.cacheIsLimited();
             test.cacheClearedDuringLookup();
             test.openAgainAfterClose();
             test.turkishDefaultLocale();
@@ -302,6 +304,48 @@ public final class AndroidLookupCasesTest {
             }
         }
         check(db.getDefinitions(null).isEmpty(), "getDefinitions(null) should be empty");
+    }
+
+    /** The map a wrapper keeps its descriptions in. */
+    @SuppressWarnings("unchecked")
+    private static Map<String, String> cacheOf(DTCDatabase wrapper) throws ReflectiveOperationException {
+        Field cache = DTCDatabase.class.getDeclaredField("descriptionCache");
+        cache.setAccessible(true);
+        return (Map<String, String>) cache.get(wrapper);
+    }
+
+    /**
+     * A description asked before comes from the cache, until clearCache(). The
+     * test writes a mark over the cached text: an answer from the cache has it.
+     */
+    private void descriptionsAreCached() throws ReflectiveOperationException, SQLException {
+        Map<String, String> cache = cacheOf(db);
+        String want = storedDescription("P0420", "GENERIC");
+        db.clearCache();
+        check(cache.isEmpty(), "clearCache() should leave no entry, left " + cache.size());
+
+        check(want != null && want.equals(db.getDescription("P0420")), "P0420 with an empty cache should be " + quote(want));
+        check(cache.size() == 1, "one lookup should leave one entry in the cache, left " + cache.size());
+        cache.replaceAll((key, text) -> "from the cache");
+        check("from the cache".equals(db.getDescription(" p0420 ")), "the second lookup of P0420 should come from the cache");
+
+        db.clearCache();
+        check(want != null && want.equals(db.getDescription("P0420")),
+            "after clearCache(), P0420 should come from the database again");
+
+        // Collections.synchronizedMap: several threads may look codes up at once.
+        check(cache.getClass() == Collections.synchronizedMap(new HashMap<String, String>()).getClass(),
+            "the cache should be a synchronized map, is " + cache.getClass().getName());
+    }
+
+    /** The cache takes 100 entries and no more. */
+    private void cacheIsLimited() throws ReflectiveOperationException, SQLException {
+        db.clearCache();
+        for (String code : stored("SELECT code FROM dtc_definitions WHERE manufacturer = 'GENERIC' ORDER BY code LIMIT 120")) {
+            check(db.getDescription(code) != null, code + " should have a description");
+        }
+        check(cacheOf(db).size() == 100, "after 120 codes the cache should hold 100, holds " + cacheOf(db).size());
+        db.clearCache();
     }
 
     /**

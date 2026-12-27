@@ -10,6 +10,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -61,6 +62,8 @@ public final class LookupCasesTest {
             test.byTypeCases();
             test.spacesCases();
             test.statisticsCases();
+            test.descriptionsAreCached();
+            test.cacheIsLimited(dbPath);
             test.cacheClearedDuringLookup();
             test.closedDatabase(dbPath);
 
@@ -261,6 +264,54 @@ public final class LookupCasesTest {
             for (String[] entry : includes) {
                 check(makes.contains(entry[1]), label + " should include " + entry[1] + ", got " + makes);
             }
+        }
+    }
+
+    /** The map a wrapper keeps its descriptions in. */
+    @SuppressWarnings("unchecked")
+    private static Map<String, String> cacheOf(DTCDatabaseCore wrapper) throws ReflectiveOperationException {
+        Field cache = DTCDatabaseCore.class.getDeclaredField("descriptionCache");
+        cache.setAccessible(true);
+        return (Map<String, String>) cache.get(wrapper);
+    }
+
+    /**
+     * A description asked before comes from the cache, until clearCache(). The
+     * test writes a mark over the cached text: an answer from the cache has it.
+     */
+    private void descriptionsAreCached() throws ReflectiveOperationException, SQLException {
+        Map<String, String> cache = cacheOf(db);
+        String want = storedDescription("P0420", "GENERIC");
+        db.clearCache();
+        check(cache.isEmpty(), "clearCache() should leave no entry, left " + cache.size());
+
+        check(want != null && want.equals(db.getDescription("P0420")), "P0420 with an empty cache should be " + quote(want));
+        check(cache.size() == 1, "one lookup should leave one entry in the cache, left " + cache.size());
+        cache.replaceAll((key, text) -> "from the cache");
+        check("from the cache".equals(db.getDescription(" p0420 ")), "the second lookup of P0420 should come from the cache");
+
+        db.clearCache();
+        check(want != null && want.equals(db.getDescription("P0420")),
+            "after clearCache(), P0420 should come from the database again");
+
+        // Collections.synchronizedMap: several threads may look codes up at once.
+        check(cache.getClass() == Collections.synchronizedMap(new HashMap<String, String>()).getClass(),
+            "the cache should be a synchronized map, is " + cache.getClass().getName());
+    }
+
+    /** The cache holds cacheSize entries: the one used longest ago makes room for a new one. */
+    private void cacheIsLimited(String dbPath) throws ReflectiveOperationException {
+        try (DTCDatabaseCore small = new DTCDatabaseCore(dbPath, "en", 3)) {
+            for (String code : new String[]{"P0420", "P0300", "P0171", "P0420", "C0035"}) {
+                check(small.getDescription(code) != null, code + " should have a description");
+            }
+            List<String> codes = new ArrayList<>();
+            for (String key : cacheOf(small).keySet()) {
+                codes.add(key.substring(0, 5));
+            }
+            Collections.sort(codes);
+            check(codes.equals(Arrays.asList("C0035", "P0171", "P0420")),
+                "a cache of three should hold C0035, P0171 and P0420 (P0300 was used longest ago), holds " + codes);
         }
     }
 
