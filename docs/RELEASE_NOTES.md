@@ -15,6 +15,12 @@
 - Python and TypeScript: `None` or `null` in place of the list of codes of a batch gives an empty result, as in Java and
   Android. It used to throw.
 
+### Documentation
+
+- The `ServiceCenter` example in `docs/USAGE.md` keeps the make of each repair and estimates the cost for one make. It
+  averaged the repairs of a code over all makes, although `P1690` is one fault on a Ford and another on a GM. A
+  `service_records.db` made with the older example has no `make` column: add it with `ALTER TABLE`, or start a new file.
+
 ## 2026-12-26 - Spelling, Build Checks and Documents
 
 ### Fixed
