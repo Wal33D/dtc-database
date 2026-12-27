@@ -14,6 +14,9 @@
   order mark was ignored only in TypeScript, `U+0085` only in Python, and most control characters only in Java and Android.
 - Python and TypeScript: `None` or `null` in place of the list of codes of a batch gives an empty result, as in Java and
   Android. It used to throw.
+- All four wrappers: the description cache no longer mixes up two questions whose code and make read the same once joined
+  by a colon. In TypeScript the unknown code `P1690:FORD` was answered after `P1690` had been asked for `FORD`; in the
+  others it took a make with a colon in it.
 
 ### Documentation
 

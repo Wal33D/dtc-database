@@ -228,9 +228,8 @@ export class DTCDatabase {
     this.checkOpen();
     const normalizedCode = normalizeCode(code);
     const normalizedManufacturer = normalizeManufacturer(manufacturer);
-    const cacheKey = normalizedManufacturer
-      ? `${normalizedCode}:${normalizedManufacturer}`
-      : normalizedCode;
+    // Not joined with a separator: a code or a make may hold any character.
+    const cacheKey = JSON.stringify([normalizedCode, normalizedManufacturer]);
 
     // Check cache first
     if (this.cache.has(cacheKey)) {

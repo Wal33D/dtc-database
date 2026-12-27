@@ -308,10 +308,10 @@ public final class AndroidLookupCasesTest {
 
     /** The map a wrapper keeps its descriptions in. */
     @SuppressWarnings("unchecked")
-    private static Map<String, String> cacheOf(DTCDatabase wrapper) throws ReflectiveOperationException {
+    private static Map<List<String>, String> cacheOf(DTCDatabase wrapper) throws ReflectiveOperationException {
         Field cache = DTCDatabase.class.getDeclaredField("descriptionCache");
         cache.setAccessible(true);
-        return (Map<String, String>) cache.get(wrapper);
+        return (Map<List<String>, String>) cache.get(wrapper);
     }
 
     /**
@@ -319,7 +319,7 @@ public final class AndroidLookupCasesTest {
      * test writes a mark over the cached text: an answer from the cache has it.
      */
     private void descriptionsAreCached() throws ReflectiveOperationException, SQLException {
-        Map<String, String> cache = cacheOf(db);
+        Map<List<String>, String> cache = cacheOf(db);
         String want = storedDescription("P0420", "GENERIC");
         db.clearCache();
         check(cache.isEmpty(), "clearCache() should leave no entry, left " + cache.size());
@@ -334,7 +334,7 @@ public final class AndroidLookupCasesTest {
             "after clearCache(), P0420 should come from the database again");
 
         // Collections.synchronizedMap: several threads may look codes up at once.
-        check(cache.getClass() == Collections.synchronizedMap(new HashMap<String, String>()).getClass(),
+        check(cache.getClass() == Collections.synchronizedMap(new HashMap<List<String>, String>()).getClass(),
             "the cache should be a synchronized map, is " + cache.getClass().getName());
     }
 
@@ -355,7 +355,7 @@ public final class AndroidLookupCasesTest {
      * get its description, never null.
      */
     private void cacheClearedDuringLookup() throws ReflectiveOperationException, SQLException {
-        Map<String, String> clearedAfterEachCall = new HashMap<String, String>() {
+        Map<List<String>, String> clearedAfterEachCall = new HashMap<List<String>, String>() {
             @Override
             public boolean containsKey(Object key) {
                 boolean found = super.containsKey(key);
