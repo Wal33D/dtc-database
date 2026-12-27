@@ -141,6 +141,7 @@ Managing vehicle repairs and tracking common issues.
 ```python
 import sqlite3
 from datetime import datetime
+from python.dtc_database import MANUFACTURER_ALIASES, SPACES
 
 class ServiceCenter:
     def __init__(self):
@@ -165,12 +166,23 @@ class ServiceCenter:
         ''')
         self.service_db.commit()
 
+    def _stored_names(self, code, make):
+        """The code and the make as the DTC database spells them
+
+        ' p0420' is P0420, and Chevrolet and Chevy are both CHEVY, so all
+        repairs of one fault on one make are found together.
+        """
+        code = code.strip(SPACES).upper()
+        make = (make or '').strip(SPACES).upper()
+        return code, MANUFACTURER_ALIASES.get(make, make) or None
+
     def log_repair(self, vin, code, cost, technician, make=None):
         """Log a repair for tracking"""
         dtc = self.dtc_db.get_dtc(code, make)
         if not dtc:
             raise ValueError(f"No definition of {code} for make {make}")
 
+        code, make = self._stored_names(code, make)
         cursor = self.service_db.cursor()
         cursor.execute('''
             INSERT INTO repairs (vin, make, code, description, repair_date, cost, technician)
@@ -209,6 +221,7 @@ class ServiceCenter:
         P1690 is one fault on a Ford and another on a GM, so the costs of
         other makes are left out.
         """
+        code, make = self._stored_names(code, make)
         cursor = self.service_db.cursor()
         cursor.execute('''
             SELECT AVG(cost), MIN(cost), MAX(cost), COUNT(*)

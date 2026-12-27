@@ -23,6 +23,9 @@
 - The `ServiceCenter` example in `docs/USAGE.md` keeps the make of each repair and estimates the cost for one make. It
   averaged the repairs of a code over all makes, although `P1690` is one fault on a Ford and another on a GM. A
   `service_records.db` made with the older example has no `make` column: add it with `ALTER TABLE`, or start a new file.
+- The same example stores the code and the make as the DTC database spells them, and looks them up that way. A repair
+  logged for a Chevrolet was not found for a Chevy, and ` p0420` was listed as another fault than `P0420`. Repairs logged
+  before keep the spelling they were typed with.
 
 ## 2026-12-26 - Spelling, Build Checks and Documents
 
