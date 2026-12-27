@@ -155,6 +155,7 @@ class ServiceCenter:
             CREATE TABLE IF NOT EXISTS repairs (
                 id INTEGER PRIMARY KEY,
                 vin TEXT,
+                make TEXT COLLATE NOCASE,
                 code TEXT,
                 description TEXT,
                 repair_date DATE,
@@ -172,9 +173,9 @@ class ServiceCenter:
 
         cursor = self.service_db.cursor()
         cursor.execute('''
-            INSERT INTO repairs (vin, code, description, repair_date, cost, technician)
-            VALUES (?, ?, ?, ?, ?, ?)
-        ''', (vin, code, dtc.description, datetime.now(), cost, technician))
+            INSERT INTO repairs (vin, make, code, description, repair_date, cost, technician)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        ''', (vin, make, code, dtc.description, datetime.now(), cost, technician))
         self.service_db.commit()
 
         return dtc
@@ -202,14 +203,18 @@ class ServiceCenter:
 
         return results
 
-    def estimate_repair_cost(self, code):
-        """Estimate repair cost based on history"""
+    def estimate_repair_cost(self, code, make=None):
+        """Estimate repair cost based on the repairs of this code on this make
+
+        P1690 is one fault on a Ford and another on a GM, so the costs of
+        other makes are left out.
+        """
         cursor = self.service_db.cursor()
         cursor.execute('''
             SELECT AVG(cost), MIN(cost), MAX(cost), COUNT(*)
             FROM repairs
-            WHERE code = ?
-        ''', (code,))
+            WHERE code = ? AND make IS ?
+        ''', (code, make))
 
         avg_cost, min_cost, max_cost, count = cursor.fetchone()
 
@@ -243,8 +248,8 @@ for issue in center.get_common_issues(5):
           f"avg cost: ${issue['average_cost']:.2f}")
 
 # Estimate repair cost
-estimate = center.estimate_repair_cost('P0420')
-print(f"\nRepair estimate for P0420: ${estimate['estimated']:.2f}")
+estimate = center.estimate_repair_cost('P0420', make='Honda')
+print(f"\nRepair estimate for P0420 on a Honda: ${estimate['estimated']:.2f}")
 ```
 
 ### 3. Fleet Management System

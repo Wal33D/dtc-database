@@ -1,5 +1,26 @@
 # Release Notes
 
+## 2026-12-26 - Closed Databases, Pasted Spaces and Missing Source Files
+
+### Fixed
+
+- `python3 build_database.py` stops when the source file of a known make or a generic list is missing or empty, and leaves
+  the databases as they were. It used to build without those rows and replace both shipped files.
+- Nine generic descriptions (`C0559`, `P23A9`, `P25FC`, `P2CB7`, `P2CB8`, `P2D1D` to `P2D20`) use a plain hyphen where they
+  had a long dash, so `Detected - Mechanical` finds `P2CB7` too. Every description is now plain ASCII.
+- Python, Java and TypeScript: after `close()` every lookup fails with `database is closed`. A code asked before was still
+  answered from the cache, and a blank search or a limit of 0 gave an empty list. Android still opens the database again.
+- All four wrappers ignore the same characters around a code, a make and a search keyword; `docs/API.md` lists them. A byte
+  order mark was ignored only in TypeScript, `U+0085` only in Python, and most control characters only in Java and Android.
+- Python and TypeScript: `None` or `null` in place of the list of codes of a batch gives an empty result, as in Java and
+  Android. It used to throw.
+
+### Documentation
+
+- The `ServiceCenter` example in `docs/USAGE.md` keeps the make of each repair and estimates the cost for one make. It
+  averaged the repairs of a code over all makes, although `P1690` is one fault on a Ford and another on a GM. A
+  `service_records.db` made with the older example has no `make` column: add it with `ALTER TABLE`, or start a new file.
+
 ## 2026-12-26 - Spelling, Build Checks and Documents
 
 ### Fixed

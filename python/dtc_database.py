@@ -26,6 +26,21 @@ MANUFACTURER_ALIASES = {
     "VW": "VOLKSWAGEN",
 }
 
+# The characters that count as spaces around a code, a make or a keyword: the
+# control characters up to the space, U+007F to the no-break space U+00A0, the
+# other Unicode spaces, and the byte order mark. Written out, because strip()
+# has a set of its own in every language. All four wrappers carry this set
+# (docs/API.md, "Lookup Rules"); tests/lookup_cases.json checks each character.
+SPACES = "".join(
+    chr(c)
+    for first, last in (
+        (0x0000, 0x0020), (0x007F, 0x00A0), (0x1680, 0x1680), (0x2000, 0x200A),
+        (0x2028, 0x2029), (0x202F, 0x202F), (0x205F, 0x205F), (0x3000, 0x3000),
+        (0xFEFF, 0xFEFF),
+    )
+    for c in range(first, last + 1)
+)
+
 
 @dataclass
 class DTC:
@@ -72,6 +87,9 @@ class DTCDatabase:
     answers each request in its own thread: calls take turns on one lock.
     The locale belongs to the instance, so set_locale changes it for every
     thread; use one instance per locale to serve several at once.
+
+    After close() every lookup raises sqlite3.ProgrammingError
+    ("database is closed"), whatever is asked.
     """
 
     def __init__(
@@ -100,6 +118,15 @@ class DTCDatabase:
         self._lock = threading.RLock()
         self.conn = sqlite3.connect(db_path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
+        self._closed = False
+
+    def _check_open(self) -> None:
+        """
+        First thing in every lookup: a cached code, a blank keyword or a limit
+        of 0 needs no query, and would be answered on a closed database.
+        """
+        if self._closed:
+            raise sqlite3.ProgrammingError("database is closed")
 
     @_locked
     def set_locale(self, locale: str) -> None:
@@ -110,12 +137,12 @@ class DTCDatabase:
 
     def _normalize_code(self, code: Optional[str]) -> str:
         """The code as stored; empty for None, which then matches no row."""
-        return (code or "").upper().strip()
+        return (code or "").strip(SPACES).upper()
 
     def _normalize_manufacturer(self, manufacturer: Optional[str]) -> Optional[str]:
         if manufacturer is None:
             return None
-        cleaned = manufacturer.strip().upper()
+        cleaned = manufacturer.strip(SPACES).upper()
         return MANUFACTURER_ALIASES.get(cleaned, cleaned) or None
 
     def _cache_get(self, key: str) -> Optional[str]:
@@ -161,6 +188,7 @@ class DTCDatabase:
         Returns:
             Description string or None if not found.
         """
+        self._check_open()
         normalized_code = self._normalize_code(code)
         normalized_manufacturer = self._normalize_manufacturer(manufacturer)
         cache_key = f"{normalized_code}:{normalized_manufacturer or 'GENERIC'}:{self.locale}"
@@ -193,9 +221,7 @@ class DTCDatabase:
         Returns:
             DTC object or None if not found.
         """
-        if not self.conn:
-            return None
-
+        self._check_open()
         normalized_code = self._normalize_code(code)
         normalized_manufacturer = self._normalize_manufacturer(manufacturer)
         cursor = self.conn.cursor()
@@ -241,9 +267,7 @@ class DTCDatabase:
         Returns:
             List of DTCs; empty if the code is not in the database.
         """
-        if not self.conn:
-            return []
-
+        self._check_open()
         cursor = self.conn.cursor()
         cursor.execute(
             """
@@ -258,21 +282,22 @@ class DTCDatabase:
 
     @_locked
     def batch_lookup(
-        self, codes: List[Optional[str]], manufacturer: Optional[str] = None
+        self, codes: Optional[List[Optional[str]]], manufacturer: Optional[str] = None
     ) -> Dict[str, str]:
         """
         Look up multiple codes at once.
 
         Args:
-            codes: List of DTC codes.
+            codes: List of DTC codes; None counts as an empty list.
             manufacturer: Optional manufacturer context, as for get_dtc.
 
         Returns:
             Dictionary mapping uppercase codes to descriptions. Codes with no
             definition, and None, are left out.
         """
+        self._check_open()
         results: Dict[str, str] = {}
-        for code in codes:
+        for code in codes if codes is not None else []:
             normalized_code = self._normalize_code(code)
             desc = self.get_description(normalized_code, manufacturer)
             if desc:
@@ -292,8 +317,9 @@ class DTCDatabase:
             List of matching DTCs; empty for a blank keyword or a limit of 0
             or less.
         """
-        cleaned = keyword.strip() if keyword else ""
-        if not self.conn or not cleaned or limit <= 0:
+        self._check_open()
+        cleaned = keyword.strip(SPACES) if keyword else ""
+        if not cleaned or limit <= 0:
             return []
 
         cursor = self.conn.cursor()
@@ -325,7 +351,8 @@ class DTCDatabase:
         Returns:
             List of DTCs of that type; empty for a limit of 0 or less.
         """
-        if not self.conn or limit <= 0:
+        self._check_open()
+        if limit <= 0:
             return []
 
         cursor = self.conn.cursor()
@@ -353,7 +380,8 @@ class DTCDatabase:
         Returns:
             List of manufacturer-specific DTCs; empty for a limit of 0 or less.
         """
-        if not self.conn or limit <= 0:
+        self._check_open()
+        if limit <= 0:
             return []
 
         normalized_manufacturer = self._normalize_manufacturer(manufacturer)
@@ -381,9 +409,7 @@ class DTCDatabase:
         Returns:
             Dictionary with counts by type and total.
         """
-        if not self.conn:
-            return {}
-
+        self._check_open()
         cursor = self.conn.cursor()
         stats: Dict[str, int] = {}
 
@@ -436,9 +462,9 @@ class DTCDatabase:
 
     @_locked
     def close(self):
-        """Close database connection."""
-        if self.conn:
-            self.conn.close()
+        """Close database connection. Closing twice does no harm."""
+        self._closed = True
+        self.conn.close()
 
     def __enter__(self):
         """Context manager entry."""

@@ -174,6 +174,7 @@ public class DTCDatabase extends SQLiteOpenHelper {
     /**
      * The text without the spaces around it. Not trim(), which keeps a
      * no-break space (U+00A0), common in text pasted from a web page or a PDF.
+     * What counts as a space is in isSpace.
      */
     private static String strip(String text) {
         int start = 0;
@@ -187,8 +188,20 @@ public class DTCDatabase extends SQLiteOpenHelper {
         return text.substring(start, end);
     }
 
+    /**
+     * The control characters up to the space, U+007F to the no-break space
+     * U+00A0, the other Unicode spaces, and the byte order mark. Written out,
+     * because every language and Java version has a set of its own. All four
+     * wrappers carry this set (docs/API.md, "Lookup Rules");
+     * tests/lookup_cases.json checks each character.
+     */
     private static boolean isSpace(char c) {
-        return c <= ' ' || Character.isWhitespace(c) || Character.isSpaceChar(c);
+        return c <= 0x0020
+            || (c >= 0x007F && c <= 0x00A0)
+            || c == 0x1680
+            || (c >= 0x2000 && c <= 0x200A)
+            || c == 0x2028 || c == 0x2029 || c == 0x202F || c == 0x205F || c == 0x3000
+            || c == 0xFEFF;
     }
 
     /**

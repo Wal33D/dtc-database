@@ -24,9 +24,10 @@ The four wrappers give the same answer for the same input. One table of cases,
 `typescript/`).
 
 - **Codes.** Case and surrounding spaces do not matter: `" p0420 "` is `P0420`.
-  A no-break space, as in text pasted from a web page, counts as a space.
+  [What counts as a space](#what-counts-as-a-space) is the same everywhere.
   Results and batch keys carry the code in upper case. A null (`None`) code is an
-  unknown code: a lookup gives nothing and a batch leaves it out.
+  unknown code: a lookup gives nothing and a batch leaves it out. A null in
+  place of the list of codes is a batch of no codes and gives an empty result.
 - **Without a manufacturer.** Only the standard (`GENERIC`) definition is
   returned. A code in a manufacturer-controlled range has no standard
   definition (P1690 has one meaning for Ford and another for GM), so the lookup
@@ -51,6 +52,27 @@ The four wrappers give the same answer for the same input. One table of cases,
 - **Blank keywords and limits.** Surrounding spaces do not matter in a search
   keyword. A blank keyword gives an empty list, and so does a limit of 0 or less
   in a search, type or manufacturer list.
+- **After `close()`.** In Python, Java and TypeScript every lookup fails with the
+  error `database is closed`, also one that needs no query: a code asked before,
+  a blank keyword, a limit of 0. Python raises `sqlite3.ProgrammingError`, Java
+  throws `IllegalStateException` and TypeScript throws `Error`. Closing twice
+  does no harm. The Android library is different: the app shares one instance,
+  so the next lookup opens the database again and answers.
+
+### What counts as a space
+
+These characters are ignored around a code, a manufacturer name and a search
+keyword, in all four wrappers. Inside the text they are kept.
+
+| Characters | What they are |
+|---|---|
+| U+0000 to U+0020 | control characters (tab, line ends, NUL) and the space |
+| U+007F to U+00A0 | delete, more control characters (U+0085, next line) and the no-break space of web pages |
+| U+1680, U+2000 to U+200A, U+202F, U+205F, U+3000 | the other Unicode spaces |
+| U+2028, U+2029 | line and paragraph separator |
+| U+FEFF | byte order mark, at the start of some text files |
+
+Zero-width characters (U+200B to U+200D, U+2060) are not spaces.
 
 ## The mixed list `OTHER`
 

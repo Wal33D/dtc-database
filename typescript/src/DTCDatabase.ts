@@ -26,9 +26,34 @@ const MANUFACTURER_ALIASES: Record<string, string> = {
   'VW': 'VOLKSWAGEN'
 };
 
+/**
+ * True for the control characters up to the space, U+007F to the no-break
+ * space U+00A0, the other Unicode spaces, and the byte order mark. Written
+ * out, because trim() has a set of its own in every language. All four
+ * wrappers carry this set (docs/API.md, "Lookup Rules");
+ * tests/lookup_cases.json checks each character.
+ */
+function isSpace(c: number): boolean {
+  return c <= 0x0020
+    || (c >= 0x007f && c <= 0x00a0)
+    || c === 0x1680
+    || (c >= 0x2000 && c <= 0x200a)
+    || c === 0x2028 || c === 0x2029 || c === 0x202f || c === 0x205f || c === 0x3000
+    || c === 0xfeff;
+}
+
+/** The text without the spaces around it; see isSpace for what counts as one. */
+function strip(text: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && isSpace(text.charCodeAt(start))) start++;
+  while (end > start && isSpace(text.charCodeAt(end - 1))) end--;
+  return text.slice(start, end);
+}
+
 /** The code as the database stores it; empty for null, which matches no row. */
 function normalizeCode(code: string | null | undefined): string {
-  return (code ?? '').toUpperCase().trim();
+  return strip(code ?? '').toUpperCase();
 }
 
 /**
@@ -37,7 +62,7 @@ function normalizeCode(code: string | null | undefined): string {
  */
 function normalizeManufacturer(manufacturer?: string | null): string | null {
   if (manufacturer === undefined || manufacturer === null) return null;
-  const cleaned = manufacturer.trim().toUpperCase();
+  const cleaned = strip(manufacturer).toUpperCase();
   if (!cleaned) return null;
   return Object.prototype.hasOwnProperty.call(MANUFACTURER_ALIASES, cleaned)
     ? MANUFACTURER_ALIASES[cleaned]
@@ -70,6 +95,9 @@ function defaultDbPath(): string {
  * - Manufacturer-specific lookups
  * - Type-based filtering (P/B/C/U)
  * - Batch operations
+ *
+ * After close() every lookup throws an Error ("database is closed"),
+ * whatever is asked.
  */
 export class DTCDatabase {
   private db: Database.Database;
@@ -110,6 +138,14 @@ export class DTCDatabase {
     }
   }
 
+  /**
+   * First thing in every lookup: a cached code, a blank keyword or a limit of
+   * 0 needs no query, and would be answered on a closed database.
+   */
+  private checkOpen(): void {
+    if (!this.db.open) throw new Error('database is closed');
+  }
+
   /** Turn a database row into the DTC shape callers get. */
   private toDTC(row: DTCRow): DTC {
     return {
@@ -135,6 +171,7 @@ export class DTCDatabase {
    * @returns DTC object or null if not found
    */
   getDTC(code: string | null | undefined, manufacturer?: string | null): DTC | null {
+    this.checkOpen();
     const normalizedCode = normalizeCode(code);
     const normalizedManufacturer = normalizeManufacturer(manufacturer);
 
@@ -169,6 +206,7 @@ export class DTCDatabase {
    * @returns Array of DTCs; empty if the code is not in the database
    */
   getDefinitions(code: string | null | undefined): DTC[] {
+    this.checkOpen();
     const rows = this.db.prepare(`
       SELECT code, description, type, manufacturer
       FROM dtc_definitions
@@ -187,6 +225,7 @@ export class DTCDatabase {
    * @returns Description string or null if not found
    */
   getDescription(code: string | null | undefined, manufacturer?: string | null): string | null {
+    this.checkOpen();
     const normalizedCode = normalizeCode(code);
     const normalizedManufacturer = normalizeManufacturer(manufacturer);
     const cacheKey = normalizedManufacturer
@@ -220,7 +259,8 @@ export class DTCDatabase {
    *   0 or less
    */
   search(keyword: string, limit: number = 50): DTC[] {
-    const cleaned = (keyword ?? '').trim();
+    this.checkOpen();
+    const cleaned = strip(keyword ?? '');
     if (!cleaned || limit <= 0) return [];
 
     const stmt = this.db.prepare(`
@@ -241,18 +281,19 @@ export class DTCDatabase {
   /**
    * Batch lookup of multiple codes
    *
-   * @param codes - Array of diagnostic codes
+   * @param codes - Array of diagnostic codes; null counts as an empty one
    * @param manufacturer - Optional manufacturer name, as for getDTC
    * @returns Map of code (trimmed, upper case) to description; codes with no
    *   definition, and null, are left out
    */
   batchLookup(
-    codes: (string | null | undefined)[],
+    codes: (string | null | undefined)[] | null | undefined,
     manufacturer?: string | null
   ): Map<string, string> {
+    this.checkOpen();
     const results = new Map<string, string>();
 
-    for (const code of codes) {
+    for (const code of codes ?? []) {
       const normalizedCode = normalizeCode(code);
       const description = this.getDescription(normalizedCode, manufacturer);
       if (description) {
@@ -271,6 +312,7 @@ export class DTCDatabase {
    * @returns Array of DTCs of the specified type
    */
   getByType(type: DTCType, limit: number = 100): DTC[] {
+    this.checkOpen();
     if (limit <= 0) return [];
 
     const stmt = this.db.prepare(`
@@ -295,6 +337,7 @@ export class DTCDatabase {
    * @returns Array of manufacturer-specific DTCs
    */
   getManufacturerCodes(manufacturer: string, limit: number = 200): DTC[] {
+    this.checkOpen();
     const normalizedManufacturer = normalizeManufacturer(manufacturer);
     if (!normalizedManufacturer || limit <= 0) return [];
 
@@ -317,6 +360,7 @@ export class DTCDatabase {
    * @returns Statistics object with counts
    */
   getStatistics(): DTCStatistics {
+    this.checkOpen();
     const totalStmt = this.db.prepare(`
       SELECT COUNT(*) as count FROM dtc_definitions WHERE locale = 'en'
     `);
@@ -386,7 +430,7 @@ export class DTCDatabase {
   }
 
   /**
-   * Close the database connection
+   * Close the database connection. Closing twice does no harm.
    */
   close(): void {
     this.db.close();

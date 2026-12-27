@@ -102,6 +102,16 @@ def check_service_center():
     center.log_repair("VIN", "P1690", 100.0, "Test", make="Ford")
     issues = {issue["code"]: issue["description"] for issue in center.get_common_issues()}
     assert issues.get("P1690") == FORD_P1690, f"ServiceCenter lists {issues}"
+
+    # P1690 is another fault on a GM: each make has its own estimate
+    center.log_repair("VIN", "P1690", 2000.0, "Test", make="GM")
+    for make, cost in (("Ford", 100.0), ("ford", 100.0), ("GM", 2000.0)):
+        estimate = center.estimate_repair_cost("P1690", make)
+        assert (estimate["estimated"], estimate.get("based_on")) == (cost, 1), \
+            f"after one repair of {cost} on a {make}, ServiceCenter estimates {estimate}"
+    for make in ("Honda", None):
+        estimate = center.estimate_repair_cost("P1690", make)
+        assert estimate["confidence"] == "low", f"no P1690 repair with make {make}, ServiceCenter estimates {estimate}"
     center.service_db.close()
 
 

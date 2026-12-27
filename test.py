@@ -164,9 +164,71 @@ def test_threads():
     print("✓ One instance answers in several threads")
 
 
+def test_cache():
+    """A description asked before comes from the cache, which holds cache_size entries and no more."""
+    db = DTCDatabase(db_path="data/dtc_codes.db", cache_size=3)
+    queries = []
+    db.conn.set_trace_callback(queries.append)  # called with every statement SQLite runs
+
+    def asks_database(code):
+        queries.clear()
+        assert db.get_description(code), f"{code} should have a description"
+        return bool(queries)
+
+    assert asks_database("P0420"), "the first lookup of P0420 should ask the database"
+    assert not asks_database(" p0420 "), "the second lookup of P0420 should come from the cache"
+
+    for code in ("P0300", "P0171"):
+        asks_database(code)
+    assert not asks_database("P0420"), "three codes should fit in a cache of three"
+    asks_database("C0035")
+    assert len(db.cache) == 3, f"a cache of three holds {len(db.cache)} entries"
+    assert not asks_database("P0420"), "P0420 was used last but one and should still be cached"
+    assert asks_database("P0300"), "P0300 was used longest ago and should have left the cache"
+    db.close()
+    print("✓ Descriptions are cached, up to the size of the cache")
+
+
+def test_closed():
+    """After close() every lookup raises the same error, also one that needs no query."""
+    db = DTCDatabase(db_path="data/dtc_codes.db")
+    assert db.get_description("P0420"), "P0420 should have a description"  # now in the cache
+    db.close()
+    db.close()  # twice does no harm
+
+    lookups = {
+        "get_description, cached code": lambda: db.get_description("P0420"),
+        "get_description, other code": lambda: db.get_description("P0300"),
+        "get_description, no code": lambda: db.get_description(None),
+        "get_dtc": lambda: db.get_dtc("P0420"),
+        "get_definitions": lambda: db.get_definitions("P0420"),
+        "batch_lookup, cached code": lambda: db.batch_lookup(["P0420"]),
+        "batch_lookup, no codes": lambda: db.batch_lookup([]),
+        "search": lambda: db.search("oxygen"),
+        "search, blank keyword": lambda: db.search(" "),
+        "search, limit of 0": lambda: db.search("oxygen", 0),
+        "get_by_type": lambda: db.get_by_type("P"),
+        "get_by_type, limit of 0": lambda: db.get_by_type("P", 0),
+        "get_manufacturer_codes": lambda: db.get_manufacturer_codes("FORD"),
+        "get_manufacturer_codes, blank make": lambda: db.get_manufacturer_codes(" "),
+        "get_manufacturer_codes, limit of 0": lambda: db.get_manufacturer_codes("FORD", 0),
+        "get_statistics": db.get_statistics,
+    }
+    for name, lookup in lookups.items():
+        try:
+            answer = lookup()
+        except sqlite3.ProgrammingError as error:
+            assert str(error) == "database is closed", f"after close(), {name} raises {error!r}"
+        else:
+            raise AssertionError(f"after close(), {name} should raise, got {answer!r}")
+    print("✓ Every lookup on a closed database raises the same error")
+
+
 if __name__ == "__main__":
     test_dtc_database()
     test_threads()
+    test_cache()
+    test_closed()
     # The cases shared with the Java and TypeScript wrappers (tests/lookup_cases.json).
     print(f"✓ {run_lookup_cases()} shared lookup cases passed")
     # The Python examples of docs/USAGE.md and INTEGRATION.md.

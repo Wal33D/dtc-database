@@ -25,7 +25,7 @@ interface ManufacturerCodesCase {
 
 interface BatchCase {
   name: string;
-  codes: (string | null)[];
+  codes: (string | null)[] | null;
   make?: string | null;
   rows: Record<string, string>;
 }
@@ -50,6 +50,13 @@ interface ByTypeCase {
   row: string | null;
 }
 
+interface SpacesCase {
+  name: string;
+  from: number;
+  to: number;
+  space: boolean;
+}
+
 interface StatisticsCase {
   name: string;
   count: string;
@@ -64,6 +71,7 @@ interface CaseTable {
   definitions: DefinitionsCase[];
   search: SearchCase[];
   by_type: ByTypeCase[];
+  spaces: SpacesCase[];
   statistics: StatisticsCase[];
 }
 
@@ -233,6 +241,41 @@ describe('shared lookup cases (tests/lookup_cases.json)', () => {
       const type = c.type as DTCType;
       const got = c.limit === undefined ? db.getByType(type) : db.getByType(type, c.limit);
       checkList(got, c.row === null ? null : 'type = ?', [c.row], c.limit ?? 100);
+    });
+  });
+
+  describe('spaces', () => {
+    it.each(cases.spaces.map(c => [c.name, c] as [string, SpacesCase]))('%s', (_name, c) => {
+      for (let point = c.from; point <= c.to; point++) {
+        const s = String.fromCharCode(point);
+        const code = `${s}P0420${s}`;
+        const make = `${s}Ford${s}`;
+        // The code point is in both, so a failure names the character.
+        const got = {
+          point,
+          dtc: db.getDTC(code),
+          description: db.getDescription(code),
+          definitions: db.getDefinitions(code),
+          batch: [...db.batchLookup([code])],
+          search: db.search(code),
+          withMake: db.getDTC('P1690', make),
+          ofMake: db.getManufacturerCodes(make, 3)
+        };
+        expect(got).toEqual({
+          point,
+          dtc: c.space ? db.getDTC('P0420') : null,
+          description: c.space ? db.getDescription('P0420') : null,
+          definitions: c.space ? db.getDefinitions('P0420') : [],
+          batch: c.space ? [...db.batchLookup(['P0420'])] : [],
+          search: c.space ? db.search('P0420') : [],
+          withMake: c.space ? db.getDTC('P1690', 'FORD') : null,
+          ofMake: c.space ? db.getManufacturerCodes('FORD', 3) : []
+        });
+        if (c.space) {
+          expect({ point, search: db.search(s), blankCode: db.getDTC(s), blankMake: db.getDTC('P0420', s) })
+            .toEqual({ point, search: [], blankCode: null, blankMake: db.getDTC('P0420') });
+        }
+      }
     });
   });
 

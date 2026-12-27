@@ -197,7 +197,7 @@ C0555 - Left Front Wheel Speed Sensor A Incorrect Component Installed
 C0556 - Right Front Wheel Speed Sensor A Incorrect Component Installed
 C0557 - Left Rear Wheel Speed Sensor A Incorrect Component Installed
 C0558 - Right Rear Wheel Speed Sensor A Incorrect Component Installed
-C0559 - Power Steering Control Module Range/Performance – Rear
+C0559 - Power Steering Control Module Range/Performance - Rear
 C055A - ABS Pump Motor Supply Voltage Circuit A High
 C055B - ABS Pump Motor Supply Voltage Circuit A Low
 C055C - ABS Pump Motor Supply Voltage Circuit A Range/Performance

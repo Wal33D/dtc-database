@@ -87,6 +87,19 @@ describe('DTCDatabase', () => {
       expect(desc2).toBe(desc1);
     });
 
+    it('should cache no more than cacheSize descriptions', () => {
+      const small = new DTCDatabase({ dbPath: path.join(__dirname, '../../data/dtc_codes.db'), cacheSize: 3 });
+      try {
+        const { cache } = small as unknown as { cache: Map<string, string> };
+        for (const code of ['P0420', 'P0300', 'P0171', 'C0035', 'U0100']) {
+          expect(small.getDescription(code)).not.toBeNull();
+        }
+        expect([...cache.keys()]).toEqual(['P0171', 'C0035', 'U0100']);
+      } finally {
+        small.close();
+      }
+    });
+
     it('should return null for invalid codes', () => {
       const desc = db.getDescription('INVALID');
       expect(desc).toBeNull();
@@ -220,6 +233,38 @@ describe('DTCDatabase', () => {
       // The answer is the same, but it has to come from the database again.
       expect(db.getDescription('P0420')).toBe(before);
       expect(queries()).toBe(1);
+    });
+  });
+
+  describe('close', () => {
+    let closed: DTCDatabase;
+
+    beforeAll(() => {
+      closed = new DTCDatabase({ dbPath: path.join(__dirname, '../../data/dtc_codes.db') });
+      expect(closed.getDescription('P0420')).not.toBeNull(); // now in the cache
+      closed.close();
+      closed.close(); // twice does no harm
+    });
+
+    it.each<[string, () => unknown]>([
+      ['getDescription, cached code', () => closed.getDescription('P0420')],
+      ['getDescription, other code', () => closed.getDescription('P0300')],
+      ['getDescription, no code', () => closed.getDescription(null)],
+      ['getDTC', () => closed.getDTC('P0420')],
+      ['getDefinitions', () => closed.getDefinitions('P0420')],
+      ['batchLookup, cached code', () => closed.batchLookup(['P0420'])],
+      ['batchLookup, no codes', () => closed.batchLookup([])],
+      ['search', () => closed.search('oxygen')],
+      ['search, blank keyword', () => closed.search(' ')],
+      ['search, limit of 0', () => closed.search('oxygen', 0)],
+      ['getByType', () => closed.getByType('P')],
+      ['getByType, limit of 0', () => closed.getByType('P', 0)],
+      ['getManufacturerCodes', () => closed.getManufacturerCodes('FORD')],
+      ['getManufacturerCodes, blank make', () => closed.getManufacturerCodes(' ')],
+      ['getManufacturerCodes, limit of 0', () => closed.getManufacturerCodes('FORD', 0)],
+      ['getStatistics', () => closed.getStatistics()]
+    ])('should make every lookup throw: %s', (_name, lookup) => {
+      expect(lookup).toThrow(new Error('database is closed'));
     });
   });
 

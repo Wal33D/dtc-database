@@ -19,6 +19,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -86,8 +87,12 @@ public final class AndroidLookupCasesTest {
             test.definitionsCases();
             test.searchCases();
             test.byTypeCases();
+            test.spacesCases();
             test.statisticsCases();
+            test.descriptionsAreCached();
+            test.cacheIsLimited();
             test.cacheClearedDuringLookup();
+            test.openAgainAfterClose();
             test.turkishDefaultLocale();
             test.codeTypeHelpers();
             status = test.report(casesPath);
@@ -175,9 +180,9 @@ public final class AndroidLookupCasesTest {
         return values;
     }
 
-    /** The code as stored. The table has spaces only around a code, so all of them can go. */
+    /** The code as stored: a code is only letters and digits, so everything else can go. */
     private static String plain(String code) {
-        return code == null ? "" : code.replaceAll("[\\s\\p{Z}]", "").toUpperCase(Locale.ROOT);
+        return code == null ? "" : code.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
     }
 
     private String storedDescription(String code, String row) throws SQLException {
@@ -244,7 +249,7 @@ public final class AndroidLookupCasesTest {
 
     private void batchCases() throws SQLException {
         for (String[] c : section("batch", "name", "codes", "rows", "make")) {
-            List<String> codes = new ArrayList<>();
+            List<String> codes = c[1] == null ? null : new ArrayList<>();
             for (String[] entry : entries(c[1])) {
                 codes.add(entry[1]);
             }
@@ -301,6 +306,48 @@ public final class AndroidLookupCasesTest {
         check(db.getDefinitions(null).isEmpty(), "getDefinitions(null) should be empty");
     }
 
+    /** The map a wrapper keeps its descriptions in. */
+    @SuppressWarnings("unchecked")
+    private static Map<String, String> cacheOf(DTCDatabase wrapper) throws ReflectiveOperationException {
+        Field cache = DTCDatabase.class.getDeclaredField("descriptionCache");
+        cache.setAccessible(true);
+        return (Map<String, String>) cache.get(wrapper);
+    }
+
+    /**
+     * A description asked before comes from the cache, until clearCache(). The
+     * test writes a mark over the cached text: an answer from the cache has it.
+     */
+    private void descriptionsAreCached() throws ReflectiveOperationException, SQLException {
+        Map<String, String> cache = cacheOf(db);
+        String want = storedDescription("P0420", "GENERIC");
+        db.clearCache();
+        check(cache.isEmpty(), "clearCache() should leave no entry, left " + cache.size());
+
+        check(want != null && want.equals(db.getDescription("P0420")), "P0420 with an empty cache should be " + quote(want));
+        check(cache.size() == 1, "one lookup should leave one entry in the cache, left " + cache.size());
+        cache.replaceAll((key, text) -> "from the cache");
+        check("from the cache".equals(db.getDescription(" p0420 ")), "the second lookup of P0420 should come from the cache");
+
+        db.clearCache();
+        check(want != null && want.equals(db.getDescription("P0420")),
+            "after clearCache(), P0420 should come from the database again");
+
+        // Collections.synchronizedMap: several threads may look codes up at once.
+        check(cache.getClass() == Collections.synchronizedMap(new HashMap<String, String>()).getClass(),
+            "the cache should be a synchronized map, is " + cache.getClass().getName());
+    }
+
+    /** The cache takes 100 entries and no more. */
+    private void cacheIsLimited() throws ReflectiveOperationException, SQLException {
+        db.clearCache();
+        for (String code : stored("SELECT code FROM dtc_definitions WHERE manufacturer = 'GENERIC' ORDER BY code LIMIT 120")) {
+            check(db.getDescription(code) != null, code + " should have a description");
+        }
+        check(cacheOf(db).size() == 100, "after 120 codes the cache should hold 100, holds " + cacheOf(db).size());
+        db.clearCache();
+    }
+
     /**
      * Another thread may call clearCache() at any moment of a lookup. The map
      * put in place of the cache here does the worst of it every time: it is
@@ -337,6 +384,26 @@ public final class AndroidLookupCasesTest {
         } finally {
             cache.set(db, before);
         }
+    }
+
+    /**
+     * Unlike the other three wrappers, a closed Android database is opened
+     * again by the next lookup, as SQLiteOpenHelper does. The one instance of
+     * the app must stay usable.
+     */
+    private void openAgainAfterClose() throws SQLException {
+        String[] codes = {"P0420", "P0300"};
+        db.clearCache();
+        db.getDescription(codes[0]); // in the cache; the other is not
+        db.close();
+        for (String code : codes) {
+            String want = storedDescription(code, "GENERIC");
+            String got = db.getDescription(code);
+            check(want != null && want.equals(got),
+                "after close(), getDescription(" + quote(code) + ") should be " + quote(want) + ", got " + quote(got));
+        }
+        db.close();
+        check(db.searchByKeyword("oxygen", 5).size() == 5, "after close(), a search should open the database again");
     }
 
     /**
@@ -390,6 +457,48 @@ public final class AndroidLookupCasesTest {
             checkList(label, got, c[3] == null ? null : "type = ?",
                 c[2] == null ? 100 : Integer.parseInt(c[2]), c[3]);
         }
+    }
+
+    private void spacesCases() throws SQLException {
+        for (String[] c : section("spaces", "name", "from", "to", "space")) {
+            boolean space = "1".equals(c[3]);
+            for (int point = Integer.parseInt(c[1]); point <= Integer.parseInt(c[2]); point++) {
+                String s = String.valueOf((char) point);
+                String label = c[0] + ": " + String.format("U+%04X", point) + " around ";
+                String code = s + "P0420" + s;
+                String make = s + "Ford" + s;
+
+                check(same(db.getDTC(code), space ? db.getDTC("P0420") : null), label + "a code: getDTC");
+                check(Objects.equals(db.getDescription(code), space ? db.getDescription("P0420") : null),
+                    label + "a code: getDescription");
+                check(same(db.getDefinitions(code), space ? db.getDefinitions("P0420") : null),
+                    label + "a code: getDefinitions");
+                check(db.getDescriptions(Collections.singletonList(code)).keySet()
+                        .equals(space ? Collections.singleton("P0420") : Collections.emptySet()),
+                    label + "a code: getDescriptions");
+                check(same(db.searchByKeyword(code), space ? db.searchByKeyword("P0420") : null), label + "a keyword: searchByKeyword");
+                check(same(db.getDTC("P1690", make), space ? db.getDTC("P1690", "FORD") : null),
+                    label + "a make: getDTC");
+                check(same(db.getManufacturerCodes(make, 3), space ? db.getManufacturerCodes("FORD", 3) : null),
+                    label + "a make: getManufacturerCodes");
+
+                if (space) {
+                    check(db.searchByKeyword(s).isEmpty(), label + "nothing: a blank keyword should find nothing");
+                    check(db.getDTC(s) == null, label + "nothing: a blank code should find nothing");
+                    check(same(db.getDTC("P0420", s), db.getDTC("P0420")),
+                        label + "nothing: a blank make counts as no make");
+                }
+            }
+        }
+    }
+
+    private static boolean same(DTCDatabase.DTC got, DTCDatabase.DTC want) {
+        return Objects.equals(String.valueOf(got), String.valueOf(want));
+    }
+
+    /** The same rows in the same order; null stands for no rows. */
+    private static boolean same(List<DTCDatabase.DTC> got, List<DTCDatabase.DTC> want) {
+        return want == null ? got.isEmpty() : !want.isEmpty() && got.toString().equals(want.toString());
     }
 
     private void statisticsCases() throws SQLException {

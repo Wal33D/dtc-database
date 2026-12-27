@@ -61,12 +61,15 @@ def is_manufacturer_range(code):
     return code[1] in '12'
 
 
-def build_database(db_path=DB_PATH, source_dir=SOURCE_DIR):
+def build_database(db_path=DB_PATH, source_dir=SOURCE_DIR, every_file=True):
     """Build database preserving manufacturer context
 
     Raises BuildError, and leaves any existing database untouched, when a
-    source file holds a line that must be fixed by hand first or is not named
-    after a known make.
+    source file holds a line that must be fixed by hand first, is not named
+    after a known make, or is missing or empty.
+
+    every_file=False builds from the files that are there. It is for tests
+    that make up one or two source files, not for a database to ship.
     """
 
     # Build next to the target and move it into place only when it is complete
@@ -77,7 +80,7 @@ def build_database(db_path=DB_PATH, source_dir=SOURCE_DIR):
 
     conn = sqlite3.connect(db_path)
     try:
-        _fill_database(conn, source_dir)
+        _fill_database(conn, source_dir, every_file)
     except BaseException:
         conn.close()
         os.remove(db_path)
@@ -87,7 +90,7 @@ def build_database(db_path=DB_PATH, source_dir=SOURCE_DIR):
     print(f"\nDatabase saved as: {final_path}")
 
 
-def _fill_database(conn, source_dir):
+def _fill_database(conn, source_dir, every_file):
     cursor = conn.cursor()
 
     # Create improved schema
@@ -135,6 +138,7 @@ def _fill_database(conn, source_dir):
     source_dir = Path(source_dir)
     total_entries = 0
     errors = []
+    files_with_codes: Set[str] = set()
     first_seen: Dict[Any, str] = {}
     manufacturer_stats: Dict[str, Dict[str, Any]] = defaultdict(lambda: {'total': 0, 'unique': set(), 'P': 0, 'B': 0, 'C': 0, 'U': 0})
 
@@ -209,11 +213,17 @@ def _fill_database(conn, source_dir):
                 ''', (code, manufacturer, desc, code_type, is_generic, file_name))
 
                 total_entries += 1
+                files_with_codes.add(file_name)
 
                 # Update stats
                 manufacturer_stats[manufacturer]['total'] += 1
                 manufacturer_stats[manufacturer]['unique'].add(code)
                 manufacturer_stats[manufacturer][code[0]] += 1
+
+    if every_file:
+        for file_name in GENERIC_FILES + sorted(f'{make.lower()}_codes' for make in KNOWN_MAKES):
+            if file_name not in files_with_codes:
+                errors.append(f"{file_name}.txt: missing from {source_dir}, or holds no codes")
 
     if errors:
         raise BuildError('\n'.join(errors))
