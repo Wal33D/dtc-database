@@ -17,7 +17,7 @@
     "",
     "batch: batch_lookup / getDescriptions / batchLookup with 'codes' (and",
     "'make', when given) must return exactly the keys in 'rows', each with the",
-    "description of the row named there.",
+    "description of the row named there. Null 'codes' is a null argument.",
     "",
     "definitions: get_definitions / getDefinitions must return every row the",
     "database holds for the code, the GENERIC one first and then the makes in",
@@ -133,7 +133,9 @@
      "codes": ["P0420", null, "P0300"],
      "rows": {"P0420": "GENERIC", "P0300": "GENERIC"}},
     {"name": "nothing known", "codes": ["X9999"], "rows": {}},
-    {"name": "no codes", "codes": [], "rows": {}}
+    {"name": "no codes", "codes": [], "rows": {}},
+    {"name": "null in place of the codes", "codes": null, "rows": {}},
+    {"name": "null in place of the codes, with a make", "codes": null, "make": "FORD", "rows": {}}
   ],
   "definitions": [
     {"name": "a code each make defines for itself", "code": " p1690 ", "includes": ["ACURA", "CHEVY", "FORD", "GM"]},

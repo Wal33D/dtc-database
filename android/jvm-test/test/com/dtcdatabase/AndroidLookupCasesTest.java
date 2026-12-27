@@ -247,7 +247,7 @@ public final class AndroidLookupCasesTest {
 
     private void batchCases() throws SQLException {
         for (String[] c : section("batch", "name", "codes", "rows", "make")) {
-            List<String> codes = new ArrayList<>();
+            List<String> codes = c[1] == null ? null : new ArrayList<>();
             for (String[] entry : entries(c[1])) {
                 codes.add(entry[1]);
             }

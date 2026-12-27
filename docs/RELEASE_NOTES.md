@@ -12,6 +12,8 @@
   answered from the cache, and a blank search or a limit of 0 gave an empty list. Android still opens the database again.
 - All four wrappers ignore the same characters around a code, a make and a search keyword; `docs/API.md` lists them. A byte
   order mark was ignored only in TypeScript, `U+0085` only in Python, and most control characters only in Java and Android.
+- Python and TypeScript: `None` or `null` in place of the list of codes of a batch gives an empty result, as in Java and
+  Android. It used to throw.
 
 ## 2026-12-26 - Spelling, Build Checks and Documents
 

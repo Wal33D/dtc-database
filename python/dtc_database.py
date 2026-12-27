@@ -282,13 +282,13 @@ class DTCDatabase:
 
     @_locked
     def batch_lookup(
-        self, codes: List[Optional[str]], manufacturer: Optional[str] = None
+        self, codes: Optional[List[Optional[str]]], manufacturer: Optional[str] = None
     ) -> Dict[str, str]:
         """
         Look up multiple codes at once.
 
         Args:
-            codes: List of DTC codes.
+            codes: List of DTC codes; None counts as an empty list.
             manufacturer: Optional manufacturer context, as for get_dtc.
 
         Returns:
@@ -297,7 +297,7 @@ class DTCDatabase:
         """
         self._check_open()
         results: Dict[str, str] = {}
-        for code in codes:
+        for code in codes if codes is not None else []:
             normalized_code = self._normalize_code(code)
             desc = self.get_description(normalized_code, manufacturer)
             if desc:

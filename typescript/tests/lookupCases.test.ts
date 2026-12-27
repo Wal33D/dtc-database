@@ -25,7 +25,7 @@ interface ManufacturerCodesCase {
 
 interface BatchCase {
   name: string;
-  codes: (string | null)[];
+  codes: (string | null)[] | null;
   make?: string | null;
   rows: Record<string, string>;
 }

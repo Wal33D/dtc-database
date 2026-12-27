@@ -281,19 +281,19 @@ export class DTCDatabase {
   /**
    * Batch lookup of multiple codes
    *
-   * @param codes - Array of diagnostic codes
+   * @param codes - Array of diagnostic codes; null counts as an empty one
    * @param manufacturer - Optional manufacturer name, as for getDTC
    * @returns Map of code (trimmed, upper case) to description; codes with no
    *   definition, and null, are left out
    */
   batchLookup(
-    codes: (string | null | undefined)[],
+    codes: (string | null | undefined)[] | null | undefined,
     manufacturer?: string | null
   ): Map<string, string> {
     this.checkOpen();
     const results = new Map<string, string>();
 
-    for (const code of codes) {
+    for (const code of codes ?? []) {
       const normalizedCode = normalizeCode(code);
       const description = this.getDescription(normalizedCode, manufacturer);
       if (description) {
